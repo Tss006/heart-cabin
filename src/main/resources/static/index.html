@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>心晴小屋 - 首页</title>
+  <link rel="stylesheet" href="css/index/home-bright.css">
+  <link rel="stylesheet" href="css/index/chat.css">
+  <link rel="stylesheet" href="css/index/message.css">
+  <script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
+</head>
+<body class="home-page">
+  <header class="site-header">
+    <a class="site-brand" href="index.html" aria-label="心晴小屋 首页">
+      <span class="site-brand-mark">
+        <img class="logo" src="images/logo.jpg" alt="心晴小屋标志">
+      </span>
+      <span class="site-brand-copy">
+        <strong>心晴小屋</strong>
+        <span>明亮的心灵驿站</span>
+      </span>
+    </a>
+
+    <nav class="site-nav" aria-label="主导航">
+      <a class="active" href="index.html">首页</a>
+      <a href="mood.html">日记</a>
+      <a href="test.html">测试</a>
+      <a href="music.html">音乐</a>
+      <a href="consult.html">心理师</a>
+    </nav>
+
+    <div class="site-actions">
+      <a class="site-avatar" href="user.html" aria-label="个人中心">
+        <img src="images/avatar-default.png" alt="个人中心头像">
+      </a>
+      <a class="site-action ghost" href="user.html">个人状态</a>
+      <button type="button" id="logout" class="site-action primary">退出登录</button>
+    </div>
+  </header>
+   <section class="hero-panel" id="homeHeroPanel" aria-label="首页简介">
+      <h1 class="hero-floating-title" id="heroFloatingTitle">心晴小屋</h1>
+      <section class="hero-quote-overlay" id="heroQuoteBox" aria-label="名人名言">
+        <div class="hero-quote-overlay-head">
+          <span>每日名言</span>
+          <button type="button" id="heroQuoteRefresh" class="hero-quote-refresh" aria-label="刷新名言">↻</button>
+        </div>
+        <p id="heroQuoteContent" class="hero-quote-content">正在加载名言...</p>
+        <div id="heroQuoteAuthor" class="hero-quote-author"></div>
+      </section>
+    </section>
+  <main class="home-shell" role="main">
+   
+
+    <section class="feature-grid" aria-label="快捷入口">
+      <a class="feature-card green" href="test.html">
+        <span class="feature-index">01</span>
+        <div class="feature-card-head">
+          <h2>压力测试</h2>
+         
+        </div>
+        <div class="feature-card-foot">
+          <span>进入测试</span>
+          <strong>→</strong>
+        </div>
+      </a>
+
+      <a class="feature-card blue" href="mood.html">
+        <span class="feature-index">02</span>
+        <div class="feature-card-head">
+          <h2>心情日记</h2>
+          
+        </div>
+        <div class="feature-card-foot">
+          <span>开始记录</span>
+          <strong>→</strong>
+        </div>
+      </a>
+
+      <a class="feature-card yellow" href="music.html">
+        <span class="feature-index">03</span>
+        <div class="feature-card-head">
+          <h2>治愈音乐</h2>
+         
+        </div>
+        <div class="feature-card-foot">
+          <span>进入播放</span>
+          <strong>→</strong>
+        </div>
+      </a>
+    </section>
+
+    <section class="board-grid" aria-label="内容与统计">
+      <div class="board-main">
+        <article id="homeMessageBoard" class="panel board-panel">
+          <div class="panel-head">
+            <div>
+              <span class="panel-kicker">留言板 · 留下你想说的话</span>
+              <h2>把今天的心情写下来</h2>
+            </div>
+          </div>
+
+          <form id="homeMessageForm" class="home-message-form">
+            <textarea id="homeMessageInput" placeholder="写下你想说的话..." rows="4"></textarea>
+            <div class="home-message-form-row">
+              <label class="home-message-option">
+                <input type="checkbox" id="homeMessageAnonymous">
+                匿名留言
+              </label>
+              <div class="home-message-actions">
+                <button type="button" class="home-message-refresh" id="homeMessageRefresh">刷新留言</button>
+                <button type="submit" class="home-message-submit">发布留言</button>
+              </div>
+            </div>
+            <div class="home-message-status" id="homeMessageStatus"></div>
+          </form>
+
+          <div class="home-message-wall">
+            <div class="home-message-wall-header">
+              <h3>留言墙</h3>
+              <span>最新 3 条</span>
+            </div>
+            <div id="homeMessageList" class="home-message-list">
+              <p class="home-message-placeholder">加载留言中...</p>
+              
+
+            </div>
+          </div>
+        </article>
+
+        <article class="panel spotlight-panel">
+          <div class="spotlight-media">
+            <img src="images/home_banner.jpg" alt="首页插图">
+          </div>
+          <div class="spotlight-copy">
+            <span class="panel-kicker">最近推荐</span>
+            <h2>如果今天有点乱，先把它拆成三件轻松的小事。</h2>
+            <p>先去听一首音乐，再写一条日记，最后把想说的话留在首页留言板。你可以在一个页面内完成记录与互动，不用再来回跳转。</p>
+          
+          </div>
+        </article>
+
+        <article class="panel story-panel">
+          <div class="panel-head compact">
+            <div>
+              <span class="panel-kicker">最近动态</span>
+              <h2>让今天先有一个温柔的开始</h2>
+            </div>
+          </div>
+
+          <div class="story-list" >
+            <a class="story-item" href="music.html">
+              <strong class="story-title">压力大时，先去听一首歌</strong>
+              <p class="story-text">音乐模块独立使用，留言板保留在首页，记录和倾诉更顺手。</p>
+            </a>
+            <a class="story-item accent" href="mood.html">
+              <strong class="story-title">心情日记会保存标题、内容和天气</strong>
+              <p class="story-text">写下来，比一直在脑子里转要轻松一些。</p>
+            </a>
+          </div>
+        </article>
+      </div>
+
+      <aside class="board-side">
+        <article class="profile-card panel">
+          <div class="profile-top">
+            <img src="images/avatar-default.png" alt="头像" class="profile-avatar">
+            <div>
+              <span class="panel-kicker">个人状态</span>
+              <h2>心晴用户</h2>
+              <p>今天也在认真照顾自己。</p>
+            </div>
+          </div>
+        </article>
+
+        <article class="recent-card panel">
+          <div class="panel-head compact">
+            <div>
+              <span class="panel-kicker">最近常用</span>
+              <h2>快速入口</h2>
+            </div>
+          </div>
+
+          <div class="recent-list">
+            <a class="recent-item" href="test.html">
+              <span class="recent-date green">01</span>
+              <div>
+                <strong>压力测试</strong>
+                
+              </div>
+              <span class="recent-arrow">→</span>
+            </a>
+
+            <a class="recent-item" href="consult.html">
+              <span class="recent-date blue">02</span>
+              <div>
+                <strong>校园心理师</strong>
+                
+              </div>
+              <span class="recent-arrow">→</span>
+            </a>
+
+            <a class="recent-item" href="user.html">
+              <span class="recent-date mint">03</span>
+              <div>
+                <strong>个人中心</strong>
+                
+              </div>
+              <span class="recent-arrow">→</span>
+            </a>
+          </div>
+        </article>
+      </aside>
+    </section>
+
+  </main>
+
+  <div id="aiChatBubble" class="ai-chat-bubble pet-dog">
+    <div class="pet-encouragement"></div>
+    <div class="pet-container">
+      <div class="pet-image"></div>
+    </div>
+    <div class="pet-selector">
+      <div class="pet-option cat" data-pet="cat" title="猫咪"></div>
+      <div class="pet-option dog" data-pet="dog" title="狗狗"></div>
+      <div class="pet-option bunny" data-pet="bunny" title="兔子"></div>
+    </div>
+  </div>
+
+  <button id="heartRateBubble" class="heart-rate-bubble" type="button" aria-label="打开心率分析">
+    <span class="heart-rate-bubble-icon">❤</span>
+    <span class="heart-rate-bubble-text">心率分析</span>
+  </button>
+
+  <div id="heartRateWidget" class="heart-rate-widget" style="display:none;">
+    <div class="heart-rate-widget-header">
+      <strong>心率分析</strong>
+      <button id="closeHeartRateWidgetBtn" class="heart-rate-close-btn" type="button" aria-label="关闭心率分析">×</button>
+    </div>
+    <iframe
+      id="heartRateFrame"
+      class="heart-rate-widget-frame"
+      src="heart-rate-analysis.html"
+      title="心率分析"
+      loading="lazy">
+    </iframe>
+  </div>
+
+  <div id="aiChatWidget" class="ai-chat-widget" style="display:none;">
+    <div class="ai-chat-widget-header">
+      <strong>AI 聊天</strong>
+      <div class="ai-chat-widget-actions">
+        <button class="chat-new-btn" id="newChatBtn" type="button">新对话</button>
+        <button id="closeAiChatBtn" class="ai-chat-close-btn" type="button" aria-label="关闭 AI 聊天">×</button>
+      </div>
+    </div>
+
+    <div class="chat-main-wrapper compact">
+      <aside class="chat-sidebar">
+        <div class="chat-sidebar-header">
+          <span>历史总结</span>
+        </div>
+        <ul class="chat-session-list" id="chatSessionList"></ul>
+      </aside>
+
+      <section class="chat-window">
+        <div class="chat-window-header" id="chatTitle">心晴 AI 助手</div>
+        <div class="chat-history" id="chatHistory"></div>
+        <div class="chat-input-bar">
+          <textarea id="chatInput" placeholder="输入你想聊的话题..." rows="1"></textarea>
+          <button id="sendChatBtn" type="button">发送</button>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <script src="js/index/index.js"></script>
+  <script src="js/index/chat.js"></script>
+</body>
+
+</html>

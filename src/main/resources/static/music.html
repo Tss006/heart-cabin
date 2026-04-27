@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>心晴小屋 - 治愈音乐</title>
+  <link rel="stylesheet" href="css/index/home-bright.css">
+  <link rel="stylesheet" href="css/index/chat.css">
+  <link rel="stylesheet" href="css/index/music.css">
+  <link rel="stylesheet" href="css/index/music-page.css">
+  <script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
+</head>
+<body class="module-page music-page">
+  <div id="aiChatBubble" class="ai-chat-bubble pet-dog">
+    <div class="pet-encouragement"></div>
+    <div class="pet-container">
+      <div class="pet-image"></div>
+    </div>
+    <div class="pet-selector">
+      <div class="pet-option cat" data-pet="cat" title="猫咪"></div>
+      <div class="pet-option dog" data-pet="dog" title="狗狗"></div>
+      <div class="pet-option bunny" data-pet="bunny" title="兔子"></div>
+    </div>
+  </div>
+
+  <button id="heartRateBubble" class="heart-rate-bubble" type="button" aria-label="打开心率分析">
+    <span class="heart-rate-bubble-icon">❤</span>
+    <span class="heart-rate-bubble-text">心率分析</span>
+  </button>
+
+  <div id="heartRateWidget" class="heart-rate-widget" style="display:none;">
+    <div class="heart-rate-widget-header">
+      <strong>心率分析</strong>
+      <button id="closeHeartRateWidgetBtn" class="heart-rate-close-btn" type="button" aria-label="关闭心率分析">×</button>
+    </div>
+    <iframe
+      id="heartRateFrame"
+      class="heart-rate-widget-frame"
+      src="heart-rate-analysis.html"
+      title="心率分析"
+      loading="lazy">
+    </iframe>
+  </div>
+
+  <header class="site-header">
+    <a class="site-brand" href="index.html" aria-label="心晴小屋 首页">
+      <span class="site-brand-mark">
+        <img class="logo" src="images/logo.jpg" alt="心晴小屋标志">
+      </span>
+      <span class="site-brand-copy">
+        <strong>心晴小屋</strong>
+        <span>明亮的心灵驿站</span>
+      </span>
+    </a>
+
+    <nav class="site-nav" aria-label="主导航">
+      <a href="index.html">首页</a>
+      <a href="mood.html">日记</a>
+      <a href="test.html">测试</a>
+      <a class="active" href="music.html">音乐</a>
+      <a href="consult.html">心理师</a>
+    </nav>
+
+    <div class="site-actions">
+      <a class="site-avatar" href="user.html" aria-label="个人中心">
+        <img src="images/avatar-default.png" alt="个人中心头像">
+      </a>
+      <a class="site-action ghost" href="user.html">个人状态</a>
+      <button type="button" id="logout" class="site-action primary">退出登录</button>
+    </div>
+  </header>
+
+  <div class="module-shell">
+    <main id="music-content" class="music-widget music-page-mode" role="main" aria-label="治愈音乐">
+      <div class="music-page">
+        <section class="music-player-bar">
+          <div class="music-player-copy">
+            <div class="music-kicker">治愈音乐 · 轻松聆听</div>
+            <div class="music-search-header">
+            <div>
+              <h3>搜索歌曲</h3>
+            </div>
+            <div class="music-search-count" id="musicSearchCount">共 0 首</div>
+          </div>
+          <div class="music-search-row">
+            <input id="musicSearchInput" type="search" placeholder="搜索歌曲名称" />
+            <button type="button" id="musicClearSearchBtn">清空</button>
+          </div>
+            <div class="music-current-track">
+            
+              <div class="music-current-status-row">
+                <span class="music-status" id="musicCurrentStatus">等待播放</span>
+                <div class="music-progress">
+                  <div class="music-progress-track" id="musicProgressTrack" role="slider" aria-label="播放进度条" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+                    <div class="music-progress-bar" id="musicProgressBar"></div>
+                    <span class="music-progress-thumb" id="musicProgressThumb"></span>
+                  </div>
+                  <div class="music-progress-text">
+                    <span id="musicCurrentTime">00:00</span>
+                    <span id="musicDuration">00:00</span>
+                  </div>
+                </div>
+                <div class="music-control-panel">
+                  <div class="music-controls">
+                    <button type="button" class="music-control-btn secondary" id="musicPrevBtn" title="上一首" aria-label="上一首">
+                      <img class="music-btn-icon" src="icons/music-prev.svg" alt="" aria-hidden="true">
+                    </button>
+                    <button type="button" class="music-control-btn primary" id="musicPlayToggleBtn" title="播放" aria-label="播放">
+                      <img class="music-btn-icon" id="musicPlayToggleIcon" src="icons/music-fast-forward.svg" alt="" aria-hidden="true">
+                    </button>
+                    <button type="button" class="music-control-btn secondary" id="musicNextBtn" title="下一首" aria-label="下一首">
+                      <img class="music-btn-icon" src="icons/music-next.svg" alt="" aria-hidden="true">
+                    </button>
+                    <button type="button" class="music-control-btn secondary" id="musicModeBtn" title="列表循环" aria-label="切换播放模式">
+                      <img class="music-btn-icon" id="musicModeIcon" src="icons/music-loop-list.svg" alt="" aria-hidden="true">
+                    </button>
+                  </div>
+                  <div class="music-volume-control" id="musicVolumeControl">
+                    <button type="button" class="music-volume-toggle" id="musicVolumeBtn" title="静音" aria-label="静音">
+                      <img class="music-btn-icon" id="musicVolumeIcon" src="icons/music-volume.svg" alt="" aria-hidden="true">
+                    </button>
+                    <div class="music-volume-slider-shell">
+                      <input id="musicVolumeSlider" class="music-volume-slider" type="range" min="0" max="100" step="1" value="80" aria-label="音量滑块">
+                      <span class="music-volume-value" id="musicVolumeText">80%</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+          
+          <audio id="musicAudio" preload="metadata"></audio>
+        </section>
+
+
+        <section class="music-library-card">
+          <div class="music-stats">
+                <div class="music-stat">
+                  <strong id="musicTotalCount">0</strong>
+                  <span>首歌曲</span>
+                </div>
+                <div class="music-stat">
+                  <strong id="musicFilteredCount">0</strong>
+                  <span>当前筛选</span>
+                </div>
+              </div>
+          <div class="music-library-header">
+            <h3>歌曲列表</h3>
+            <span id="musicDisplayCount">0 首</span>
+          </div>
+          <div class="music-empty-state" id="musicEmptyState" style="display:none;">暂无匹配歌曲，试试其他关键词</div>
+          <div class="music-list" id="musicList"></div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <div id="aiChatWidget" class="ai-chat-widget" style="display:none;">
+    <div class="ai-chat-widget-header">
+      <strong>AI 聊天</strong>
+      <div class="ai-chat-widget-actions">
+        <button class="chat-new-btn" id="newChatBtn" type="button">新对话</button>
+        <button id="closeAiChatBtn" class="ai-chat-close-btn" type="button" aria-label="关闭 AI 聊天">×</button>
+      </div>
+    </div>
+
+    <div class="chat-main-wrapper compact">
+      <aside class="chat-sidebar">
+        <div class="chat-sidebar-header">
+          <span>历史总结</span>
+        </div>
+        <ul class="chat-session-list" id="chatSessionList"></ul>
+      </aside>
+
+      <section class="chat-window">
+        <div class="chat-window-header" id="chatTitle">心晴 AI 助手</div>
+        <div class="chat-history" id="chatHistory"></div>
+        <div class="chat-input-bar">
+          <textarea id="chatInput" placeholder="输入你想聊的话题..." rows="1"></textarea>
+          <button id="sendChatBtn" type="button">发送</button>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <script src="js/index/index.js"></script>
+  <script src="js/index/chat.js"></script>
+  <script src="js/index/music.js"></script>
+</body>
+</html>

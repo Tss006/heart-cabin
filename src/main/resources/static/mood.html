@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>心晴小屋 - 心情日记</title>
+  <link rel="stylesheet" href="css/index/home-bright.css">
+  <link rel="stylesheet" href="css/index/chat.css">
+  <link rel="stylesheet" href="css/index/moodWidget.css">
+  <link rel="stylesheet" href="css/index/mood-page.css">
+  <script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
+</head>
+<body class="module-page mood-page">
+  <div id="aiChatBubble" class="ai-chat-bubble pet-dog">
+    <div class="pet-encouragement"></div>
+    <div class="pet-container">
+      <div class="pet-image"></div>
+    </div>
+    <div class="pet-selector">
+      <div class="pet-option cat" data-pet="cat" title="猫咪"></div>
+      <div class="pet-option dog" data-pet="dog" title="狗狗"></div>
+      <div class="pet-option bunny" data-pet="bunny" title="兔子"></div>
+    </div>
+  </div>
+
+  <button id="heartRateBubble" class="heart-rate-bubble" type="button" aria-label="打开心率分析">
+    <span class="heart-rate-bubble-icon">❤</span>
+    <span class="heart-rate-bubble-text">心率分析</span>
+  </button>
+
+  <div id="heartRateWidget" class="heart-rate-widget" style="display:none;">
+    <div class="heart-rate-widget-header">
+      <strong>心率分析</strong>
+      <button id="closeHeartRateWidgetBtn" class="heart-rate-close-btn" type="button" aria-label="关闭心率分析">×</button>
+    </div>
+    <iframe
+      id="heartRateFrame"
+      class="heart-rate-widget-frame"
+      src="heart-rate-analysis.html"
+      title="心率分析"
+      loading="lazy">
+    </iframe>
+  </div>
+
+  <header class="site-header">
+    <a class="site-brand" href="index.html" aria-label="心晴小屋 首页">
+      <span class="site-brand-mark">
+        <img class="logo" src="images/logo.jpg" alt="心晴小屋标志">
+      </span>
+      <span class="site-brand-copy">
+        <strong>心晴小屋</strong>
+        <span>明亮的心灵驿站</span>
+      </span>
+    </a>
+
+    <nav class="site-nav" aria-label="主导航">
+      <a href="index.html">首页</a>
+      <a class="active" href="mood.html">日记</a>
+      <a href="test.html">测试</a>
+      <a href="music.html">音乐</a>
+      <a href="consult.html">心理师</a>
+    </nav>
+
+    <div class="site-actions">
+      <a class="site-avatar" href="user.html" aria-label="个人中心">
+        <img src="images/avatar-default.png" alt="个人中心头像">
+      </a>
+      <a class="site-action ghost" href="user.html">个人状态</a>
+      <button type="button" id="logout" class="site-action primary">退出登录</button>
+    </div>
+  </header>
+
+  <div class="module-shell">
+    <main id="moodWidget" class="mood-widget mood-page-mode" role="main" aria-label="心情日记">
+      <div class="mood-widget-header">
+        <strong>心情日记</strong>
+        <div class="mood-widget-actions">
+          <button type="button" class="mood-widget-refresh" id="moodRefreshBtn">刷新</button>
+        </div>
+      </div>
+
+      <div class="mood-widget-body">
+        <form id="moodForm" class="mood-form mood-widget-form">
+          <div class="mood-form-field">
+            <input id="moodDiaryTitle" type="text" maxlength="200" placeholder="给今天的日记起个标题吧~" />
+          </div>
+
+          <div class="mood-form-field">
+            <textarea id="moodDiaryContent" placeholder="写下今天的心情..." rows="4"></textarea>
+          </div>
+
+          <div class="mood-form-field">
+            <div class="mood-choice-label">今天的心情</div>
+            <div class="mood-selector" id="moodSelector"></div>
+          </div>
+
+          <div class="mood-form-field">
+            <div class="mood-choice-label">天气</div>
+            <div class="weather-selector" id="weatherSelector"></div>
+          </div>
+
+          <div class="mood-widget-form-row">
+            <div class="mood-status" id="moodStatus"></div>
+            <button type="submit" class="mood-submit-btn" id="moodSubmitBtn">保存日记</button>
+          </div>
+        </form>
+
+        <div class="mood-list-panel">
+          <div class="mood-list-header">
+            <h3>我的日记</h3>
+            <span id="moodCount">0 篇</span>
+          </div>
+          <div id="moodList" class="mood-entry-list"></div>
+          <div id="moodEmptyState" class="mood-empty-state">还没有日记，先写一篇吧。</div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <div id="aiChatWidget" class="ai-chat-widget" style="display:none;">
+    <div class="ai-chat-widget-header">
+      <strong>AI 聊天</strong>
+      <div class="ai-chat-widget-actions">
+        <button class="chat-new-btn" id="newChatBtn" type="button">新对话</button>
+        <button id="closeAiChatBtn" class="ai-chat-close-btn" type="button" aria-label="关闭 AI 聊天">×</button>
+      </div>
+    </div>
+
+    <div class="chat-main-wrapper compact">
+      <aside class="chat-sidebar">
+        <div class="chat-sidebar-header">
+          <span>历史总结</span>
+        </div>
+        <ul class="chat-session-list" id="chatSessionList"></ul>
+      </aside>
+
+      <section class="chat-window">
+        <div class="chat-window-header" id="chatTitle">心晴 AI 助手</div>
+        <div class="chat-history" id="chatHistory"></div>
+        <div class="chat-input-bar">
+          <textarea id="chatInput" placeholder="输入你想聊的话题..." rows="1"></textarea>
+          <button id="sendChatBtn" type="button">发送</button>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <script src="js/index/index.js"></script>
+  <script src="js/index/chat.js"></script>
+  <script src="js/index/moodWidget.js"></script>
+</body>
+</html>

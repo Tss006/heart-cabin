@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>心晴小屋 - 咨询师端</title>
+  <link rel="stylesheet" href="css/index/module-page.css">
+  <link rel="stylesheet" href="css/counselor/home.css">
+  <link rel="stylesheet" href="css/counselor/counselor.css">
+  <link rel="stylesheet" href="css/counselor/chatForCounselor.css">
+  <link rel="stylesheet" href="css/index/chat.css">
+  <script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
+</head>
+<body class="counselor-app">
+  <div id="aiChatBubble" class="ai-chat-bubble pet-dog">
+    <div class="pet-encouragement"></div>
+    <div class="pet-container">
+      <div class="pet-image"></div>
+    </div>
+    <div class="pet-selector">
+      <div class="pet-option cat" data-pet="cat" title="猫咪"></div>
+      <div class="pet-option dog" data-pet="dog" title="狗狗"></div>
+      <div class="pet-option bunny" data-pet="bunny" title="兔子"></div>
+    </div>
+  </div>
+
+  <header class="site-header counselor-header">
+    <a class="site-brand" href="#" aria-label="心晴咨询师端">
+      <span class="site-brand-mark">
+        <img class="logo" src="images/logo.jpg" alt="心晴小屋标志">
+      </span>
+      <span class="site-brand-copy">
+        <strong>心晴咨询师端</strong>
+        <span>工作台顶部导航</span>
+      </span>
+    </a>
+
+    <nav class="site-nav sidebar-menu" aria-label="工作台导航">
+      <a href="#" onclick="showPage('home', this)" class="active">首页</a>
+      <a href="#" onclick="showPage('profile', this)">个人中心</a>
+      <a href="#" onclick="showPage('consult', this)">用户咨询</a>
+      <a href="#" onclick="showPage('appointment', this)">预约管理</a>
+      <a href="#" onclick="showPage('music', this)">音乐管理</a>
+    </nav>
+
+    <div class="site-actions">
+      <button id="logout" class="site-action primary">退出登录</button>
+    </div>
+  </header>
+
+  <div class="content counselor-content">
+    <section id="home-content" class="counselor-page">
+      <div class="counselor-hero hero-home">
+        <div>
+          <div class="counselor-kicker">咨询师工作台</div>
+          <h1 id="homeTitle">欢迎来到咨询师工作台</h1>
+          <p id="homeSubtitle">在这里查看个人信息并处理用户咨询。</p>
+        </div>
+        <img id="homeAvatar" class="hero-avatar" src="images/avatar-default.png" alt="咨询师头像">
+      </div>
+      <div class="metric-grid">
+        <div class="metric-card">
+          <span>今日待处理</span>
+          <strong id="pendingCount">0</strong>
+        </div>
+        <div class="metric-card">
+          <span>进行中会话</span>
+          <strong id="activeCount">0</strong>
+        </div>
+        <div class="metric-card">
+          <span>累计咨询</span>
+          <strong id="totalCount">0</strong>
+        </div>
+      </div>
+      <div class="feature-row">
+        <div class="feature-panel">
+          <h3>工作建议</h3>
+          <p>优先处理高优先级用户，再回看历史对话，保持统一语气。</p>
+        </div>
+        <div class="feature-panel">
+          <h3>快速入口</h3>
+          <p>切换到个人中心更新资料，或进入用户咨询页继续处理消息。</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="profile-content" class="counselor-page" style="display:none;">
+      <div class="panel-card profile-card">
+        <div class="profile-header-row">
+          <img id="profileAvatar" class="profile-avatar" src="images/avatar-default.png" alt="咨询师头像">
+          <div>
+            <div class="counselor-kicker">个人中心</div>
+            <h2 id="profileName">-</h2>
+            <p id="profileTitle">-</p>
+          </div>
+        </div>
+        <div class="profile-grid">
+          <div><span>真实姓名</span><strong id="profileRealName">-</strong></div>
+          <div><span>账号</span><strong id="profileUsername">-</strong></div>
+          <div><span>昵称</span><strong id="profileNickname">-</strong></div>
+          <div><span>手机号</span><strong id="profilePhone">-</strong></div>
+          <div><span>年龄</span><strong id="profileAge">-</strong></div>
+          <div><span>性别</span><strong id="profileGender">-</strong></div>
+          <div><span>状态</span><strong id="profileStatus">-</strong></div>
+          <div><span>注册时间</span><strong id="profileCreateTime">-</strong></div>
+        </div>
+        <div class="signature-box" id="profileSignature">-</div>
+      </div>
+    </section>
+
+    <section id="consult-content" class="counselor-page" style="display:none;">
+      <div class="consult-layout">
+        <aside class="consult-list-card panel-card">
+          <div class="panel-title-row">
+            <h2>用户咨询</h2>
+            <span class="badge">在线</span>
+          </div>
+          <ul class="consult-session-list" id="consultSessionList"></ul>
+        </aside>
+        <section class="consult-chat-card panel-card">
+          <div class="panel-title-row">
+            <div>
+              <h2 id="consultChatTitle">请选择一个会话</h2>
+              <p id="consultChatSubtitle">左侧选择咨询对象后即可开始回复。</p>
+            </div>
+          </div>
+          <div class="consult-history" id="consultHistory"></div>
+          <div class="consult-input-bar">
+            <textarea id="consultInput" rows="2" placeholder="输入回复内容..."></textarea>
+            <button type="button" id="consultSendBtn">发送</button>
+          </div>
+        </section>
+      </div>
+    </section>
+
+    <section id="appointment-content" class="counselor-page" style="display:none;">
+      <div class="counselor-hero hero-home appointment-hero">
+        <div>
+          <div class="counselor-kicker">预约管理</div>
+          <h1>处理用户预约和可预约时间</h1>
+          <p>查看待确认预约、更新预约状态，并维护每周的可预约时间段。</p>
+        </div>
+        <img class="hero-avatar" src="images/avatar-default.png" alt="预约管理头像">
+      </div>
+
+      <div class="metric-grid appointment-metric-grid">
+        <div class="metric-card">
+          <span>待确认</span>
+          <strong id="appointmentPendingCount">0</strong>
+        </div>
+        <div class="metric-card">
+          <span>已确认</span>
+          <strong id="appointmentConfirmedCount">0</strong>
+        </div>
+        <div class="metric-card">
+          <span>已完成</span>
+          <strong id="appointmentCompletedCount">0</strong>
+        </div>
+      </div>
+
+      <div class="appointment-layout">
+        <section class="panel-card appointment-list-panel">
+          <div class="panel-title-row">
+            <div>
+              <h2>预约列表</h2>
+              <p>按时间倒序显示所有来访预约</p>
+            </div>
+            <span class="badge" id="appointmentStatsBadge">等待加载</span>
+          </div>
+          <div class="appointment-list" id="counselorAppointmentList"></div>
+        </section>
+
+        <section class="panel-card appointment-time-panel">
+          <div class="panel-title-row">
+            <div>
+              <h2>可预约时间</h2>
+              <p>添加或切换你的可预约时段</p>
+            </div>
+            <span class="badge" id="timeSlotBadge">等待加载</span>
+          </div>
+
+          <form id="timeSlotForm" class="appointment-time-form">
+            <div class="time-slot-grid">
+              <label>
+                <span>星期</span>
+                <select id="appointmentDaySelect">
+                  <option value="Monday">周一</option>
+                  <option value="Tuesday">周二</option>
+                  <option value="Wednesday">周三</option>
+                  <option value="Thursday">周四</option>
+                  <option value="Friday">周五</option>
+                  <option value="Saturday">周六</option>
+                  <option value="Sunday">周日</option>
+                </select>
+              </label>
+              <label>
+                <span>开始时间</span>
+                <input id="appointmentStartTimeInput" type="time" value="09:00">
+              </label>
+              <label>
+                <span>结束时间</span>
+                <input id="appointmentEndTimeInput" type="time" value="10:00">
+              </label>
+            </div>
+            <label class="appointment-availability-toggle">
+              <input id="appointmentAvailableSwitch" type="checkbox" checked>
+              <span>允许预约</span>
+            </label>
+            <button type="submit" class="appointment-save-btn">保存时间段</button>
+            <div class="appointment-form-status" id="appointmentTimeFormStatus"></div>
+          </form>
+
+          <div class="time-slot-list" id="timeSlotList"></div>
+        </section>
+      </div>
+    </section>
+
+    <section id="music-content" class="counselor-page" style="display:none;">
+      <div class="counselor-hero hero-home">
+        <div>
+          <div class="counselor-kicker">音乐管理</div>
+          <h1>管理系统音乐库</h1>
+          <p>上传新音乐、删除现有音乐，保持音乐库的更新和整洁。</p>
+        </div>
+        <img class="hero-avatar" src="images/avatar-default.png" alt="音乐管理头像">
+      </div>
+
+      <div class="music-management">
+        <section class="panel-card">
+          <div class="panel-title-row">
+            <h2>上传音乐</h2>
+          </div>
+          <form id="musicUploadForm" class="music-upload-form">
+            <div class="form-group">
+              <label>音乐文件</label>
+              <input type="file" id="musicFileInput" accept=".mp3" required>
+            </div>
+            <div class="form-group">
+              <label>音乐类型</label>
+              <select id="musicTypeSelect" required>
+                <option value="relax">放松</option>
+                <option value="light">轻松</option>
+                <option value="relieve">舒缓</option>
+                <option value="calm">平静</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>音乐名称</label>
+              <input type="text" id="musicNameInput" placeholder="请输入音乐名称" required>
+            </div>
+            <button type="submit" class="music-upload-btn">上传音乐</button>
+            <div class="music-form-status" id="musicUploadStatus"></div>
+          </form>
+        </section>
+
+        <section class="panel-card">
+          <div class="panel-title-row">
+            <h2>音乐列表</h2>
+            <span class="badge" id="musicCountBadge">等待加载</span>
+          </div>
+          <div class="music-list" id="musicList"></div>
+        </section>
+      </div>
+    </section>
+  </div>
+
+  <script src="js/counselor/home.js"></script>
+  <script src="js/counselor/counselor.js"></script>
+  <script src="js/counselor/chatForCounselor.js"></script>
+  <script src="js/appointment-api.js"></script>
+  <script src="js/counselor/appointment.js"></script>
+  <script src="js/index/chat.js"></script>
+  <script src="js/counselor/music.js"></script>
+</body>
+</html>

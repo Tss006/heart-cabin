@@ -1,0 +1,21 @@
+server:
+  port: 8080
+
+spring:
+  # 数据库配置
+  datasource:
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    url: jdbc:mysql://rm-cn-kc24qag5i0001fno.rwlb.rds.aliyuncs.com:3306/heart_cabin?useUnicode=true&characterEncoding=utf-8&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true&useSSL=false
+    username: heart_cabin_root
+    password: 2694642214t@
+
+  # 静态资源放行（解决图片404）
+  web:
+    resources:
+      static-locations: classpath:/static/
+
+# MyBatis / MyBatis-Plus
+mybatis-plus:
+  configuration:
+    map-underscore-to-camel-case: true
+  mapper-locations: classpath:mapper/*.xml

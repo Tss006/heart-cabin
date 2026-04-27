@@ -1,0 +1,2432 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>心率与心理状态分析</title>
+    <script src="https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
+    <link rel="stylesheet" href="css/index/module-page.css">
+    <link rel="stylesheet" href="css/index/chat.css">
+    <script src="js/index/chat.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: "PingFang SC", "Microsoft YaHei", sans-serif;
+        }
+        
+        :root {
+            --primary: #4a90e2;
+            --primary-dark: #3572ac;
+            --card-bg: #ffffff;
+            --bg-gradient: linear-gradient(135deg, #d4e8ff 0%, #f0f7ff 100%);
+            --text: #1a202c;
+            --text-secondary: #718096;
+            --radius: 24px;
+            --radius-lg: 32px;
+            --shadow: 0 16px 48px rgba(74, 144, 226, 0.18);
+            --shadow-hover: 0 24px 64px rgba(74, 144, 226, 0.28);
+        }
+        
+        html, body {
+            min-height: 100vh;
+            background: var(--bg-gradient);
+            color: var(--text);
+            overflow-x: hidden;
+        }
+        
+        body {
+            animation: pageFadeIn 0.8s ease forwards;
+            opacity: 0;
+        }
+        
+        @keyframes pageFadeIn {
+            to {
+                opacity: 1;
+            }
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 40px auto;
+            padding: 32px;
+            background-color: white;
+            border-radius: var(--radius);
+            box-shadow: var(--shadow);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+        }
+        
+        /* 返回按钮样式 */
+        .back-button {
+            padding: 8px 16px;
+            background-color: var(--primary);
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: background-color 0.3s;
+        }
+        
+        .back-button:hover {
+            background-color: var(--primary-dark);
+        }
+        
+        /* 宠物选择器样式 */
+        .pet-selector {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            display: none;
+            gap: 10px;
+            z-index: 1000;
+        }
+        
+        .pet-selector.show {
+            display: flex;
+        }
+        
+        .pet-option {
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            cursor: pointer;
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+            background-size: contain;
+            background-repeat: no-repeat;
+            background-position: center;
+        }
+        
+        .pet-option:hover {
+            transform: scale(1.1);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+        }
+        
+        .pet-option.cat {
+            background-image: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="%234a90e2"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/></svg>');
+        }
+        
+        .pet-option.dog {
+            background-image: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="%234a90e2"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/></svg>');
+        }
+        
+        .pet-option.bunny {
+            background-image: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="%234a90e2"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/></svg>');
+        }
+        
+        h1 {
+            text-align: center;
+            color: var(--primary);
+            margin-bottom: 30px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid rgba(74, 144, 226, 0.3);
+        }
+        
+        .analysis-section {
+            margin-bottom: 30px;
+            padding: 24px;
+            background-color: rgba(249, 249, 249, 0.8);
+            border-radius: 12px;
+            backdrop-filter: blur(5px);
+            border: 1px solid rgba(255, 255, 255, 0.5);
+        }
+        
+        h2 {
+            color: #4a6fa5;
+            margin-bottom: 15px;
+            font-size: 18px;
+        }
+        
+        .status-card {
+            display: flex;
+            justify-content: space-around;
+            flex-wrap: wrap;
+            margin-bottom: 20px;
+        }
+        
+        .card {
+            flex: 1;
+            min-width: 200px;
+            padding: 20px;
+            background-color: white;
+            border-radius: 12px;
+            box-shadow: 0 8px 24px rgba(74, 144, 226, 0.12);
+            margin: 10px;
+            text-align: center;
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+        
+        .card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 12px 32px rgba(74, 144, 226, 0.18);
+        }
+        
+        .card h3 {
+            color: #4a6fa5;
+            margin-bottom: 10px;
+            font-size: 14px;
+        }
+        
+        .card .value {
+            font-size: 24px;
+            font-weight: bold;
+            color: #333;
+        }
+        
+        .card .status {
+            margin-top: 5px;
+            font-size: 14px;
+            padding: 4px 12px;
+            border-radius: 12px;
+            display: inline-block;
+        }
+        
+        .status.normal {
+            background-color: #e6f7ee;
+            color: #00b36b;
+        }
+        
+        .status.high {
+            background-color: #fff1f0;
+            color: #ff4d4f;
+        }
+        
+        .status.low {
+            background-color: #f6ffed;
+            color: #52c41a;
+        }
+        
+        .chart-container {
+            width: 100%;
+            height: 400px;
+            margin: 20px 0;
+        }
+        
+        .correlation-analysis {
+            background-color: #e6f7ff;
+            padding: 15px;
+            border-radius: 8px;
+            margin: 20px 0;
+        }
+        
+        .suggestions {
+            background-color: #f6ffed;
+            padding: 15px;
+            border-radius: 8px;
+        }
+        
+        .suggestions ul {
+            list-style-type: none;
+            margin-top: 10px;
+        }
+        
+        .suggestions li {
+            padding: 8px 0;
+            padding-left: 20px;
+            position: relative;
+        }
+        
+        .suggestions li::before {
+            content: "•";
+            color: #52c41a;
+            font-size: 16px;
+            position: absolute;
+            left: 0;
+            top: 8px;
+        }
+        
+        .loading {
+            text-align: center;
+            padding: 50px;
+            font-size: 18px;
+            color: #4a6fa5;
+        }
+        
+        .error {
+            text-align: center;
+            padding: 50px;
+            font-size: 18px;
+            color: #ff4d4f;
+        }
+        
+        .bluetooth-prompt {
+            text-align: center;
+            padding: 50px;
+        }
+        
+        .bluetooth-prompt-content {
+            max-width: 500px;
+            margin: 0 auto;
+            background-color: #f9f9f9;
+            padding: 30px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+        }
+        
+        .bluetooth-prompt-content h2 {
+            color: #4a6fa5;
+            margin-bottom: 15px;
+        }
+        
+        .bluetooth-prompt-content p {
+            margin-bottom: 20px;
+            line-height: 1.6;
+        }
+        
+        .bluetooth-connect-btn {
+            padding: 10px 20px;
+            background-color: #4a6fa5;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 16px;
+        }
+        
+        .bluetooth-connect-btn:hover {
+            background-color: #3a5a85;
+        }
+        
+        .refresh-btn {
+            display: block;
+            margin: 20px auto;
+            padding: 10px 20px;
+            background-color: #4a6fa5;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 16px;
+        }
+        
+        .refresh-btn:hover {
+            background-color: #3a5a85;
+        }
+        
+        @media (max-width: 768px) {
+            .container {
+                padding: 10px;
+            }
+            
+            .card {
+                min-width: 150px;
+            }
+            
+            .chart-container {
+                height: 300px;
+            }
+        }
+        
+        /* 蓝牙连接提示样式 */
+        .bluetooth-prompt {
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            border-radius: 12px;
+            padding: 40px;
+            text-align: center;
+            margin: 20px 0;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+        }
+        
+        .bluetooth-prompt h2 {
+            color: #333;
+            margin-bottom: 20px;
+            font-size: 24px;
+        }
+        
+        .bluetooth-prompt p {
+            color: #666;
+            margin-bottom: 30px;
+            font-size: 16px;
+        }
+        
+        .bluetooth-connect-btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            border-radius: 30px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        
+        .bluetooth-connect-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(102, 126, 234, 0.4);
+        }
+        
+        /* 蓝牙模态框样式 */
+        .bluetooth-modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+        }
+        
+        .bluetooth-backdrop {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.5);
+        }
+        
+        .bluetooth-modal-content {
+            position: relative;
+            background-color: white;
+            border-radius: 12px;
+            width: 90%;
+            max-width: 500px;
+            max-height: 80vh;
+            overflow-y: auto;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+        }
+        
+        .bluetooth-modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 20px;
+            border-bottom: 1px solid #e0e0e0;
+        }
+        
+        .bluetooth-modal-header h3 {
+            margin: 0;
+            color: #333;
+        }
+        
+        .bluetooth-modal-close {
+            background: none;
+            border: none;
+            font-size: 24px;
+            cursor: pointer;
+            color: #999;
+        }
+        
+        .bluetooth-modal-body {
+            padding: 20px;
+        }
+        
+        .bluetooth-status {
+            margin-bottom: 20px;
+        }
+        
+        .status-chip {
+            display: inline-block;
+            padding: 6px 12px;
+            border-radius: 16px;
+            font-size: 14px;
+            font-weight: 600;
+            margin-bottom: 10px;
+        }
+        
+        .status-chip.is-success {
+            background-color: #e6f7ee;
+            color: #00b36b;
+        }
+        
+        .status-chip.is-warning {
+            background-color: #fff7e6;
+            color: #fa8c16;
+        }
+        
+        .status-chip.is-error {
+            background-color: #fff1f0;
+            color: #ff4d4f;
+        }
+        
+        .support-hint {
+            font-size: 14px;
+            color: #666;
+            margin-top: 5px;
+        }
+        
+        .bluetooth-device-info {
+            margin-bottom: 20px;
+            padding: 15px;
+            background-color: #f5f5f5;
+            border-radius: 8px;
+        }
+        
+        .bluetooth-device-info p {
+            margin: 8px 0;
+        }
+        
+        .bluetooth-actions {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+        
+        .bluetooth-btn {
+            padding: 10px 15px;
+            border: none;
+            border-radius: 6px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        
+        .bluetooth-btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+        
+        .bluetooth-btn.primary {
+            background: linear-gradient(135deg, #4ecdc4 0%, #26a69a 100%);
+            color: white;
+        }
+        
+        .bluetooth-btn.secondary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+        
+        .bluetooth-btn.danger {
+            background-color: #ff4d4f;
+            color: white;
+        }
+        
+        .bluetooth-btn.success {
+            background-color: #52c41a;
+            color: white;
+        }
+        
+        .bluetooth-log {
+            padding: 15px;
+            background-color: #f0f0f0;
+            border-radius: 8px;
+            font-size: 14px;
+            min-height: 60px;
+        }
+        
+        .bluetooth-log.is-error {
+            color: #ff4d4f;
+        }
+        
+        /* 蓝牙安全提示样式 */
+        .bluetooth-security-prompt {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background-color: rgba(0, 0, 0, 0.7);
+            z-index: 1001;
+        }
+        
+        .bluetooth-security-content {
+            background-color: white;
+            border-radius: 12px;
+            padding: 30px;
+            max-width: 500px;
+            width: 90%;
+            text-align: center;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+        }
+        
+        .bluetooth-security-content h3 {
+            color: #ff4d4f;
+            margin-bottom: 20px;
+        }
+        
+        .bluetooth-security-content p {
+            margin-bottom: 15px;
+            line-height: 1.6;
+            color: #333;
+        }
+        
+        .bluetooth-security-content button {
+            background: linear-gradient(135deg, #4ecdc4 0%, #26a69a 100%);
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 6px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin-top: 20px;
+        }
+        
+        .bluetooth-security-content button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(78, 205, 196, 0.3);
+        }
+    </style>
+</head>
+<body>
+    
+    <div class="container">
+        <h1>心率与心理状态关联分析</h1>
+        
+        <div id="loading" class="loading">加载分析数据中...</div>
+        <div id="error" class="error" style="display: none;">加载失败，请稍后重试</div>
+        
+        <div id="bluetooth-prompt" class="bluetooth-prompt" style="display: none;">
+            <div class="bluetooth-prompt-content">
+                <h2>请先连接蓝牙设备</h2>
+                <p>要使用心率分析功能，您需要先连接蓝牙心率设备获取数据。</p>
+                <button class="bluetooth-connect-btn" onclick="openBluetoothModal()">连接蓝牙设备</button>
+            </div>
+        </div>
+        
+        <!-- 蓝牙连接模态框 -->
+        <div id="bluetoothModal" class="bluetooth-modal" style="display: none;">
+            <div class="bluetooth-backdrop" id="bluetoothBackdrop"></div>
+            <div class="bluetooth-modal-content">
+                <div class="bluetooth-modal-header">
+                    <h3>蓝牙连接</h3>
+                    <button id="bluetoothCloseBtn" class="bluetooth-modal-close">×</button>
+                </div>
+                <div class="bluetooth-modal-body">
+                    <div class="bluetooth-status">
+                        <span id="bluetoothStatusChip" class="status-chip">未连接</span>
+                        <div id="bluetoothSupportHint" class="support-hint">支持标准 BLE 心率设备。连接时，请打开心率广播</div>
+                    </div>
+                    <div class="bluetooth-device-info">
+                        <p><strong>设备名称:</strong> <span id="bluetoothDeviceName">未连接</span></p>
+                        <p><strong>当前心率:</strong> <span id="bluetoothHeartRateValue">等待数据</span></p>
+                        <p><strong>最后同步:</strong> <span id="bluetoothLastSyncValue">尚未同步</span></p>
+                        <p><strong>记录日期:</strong> <span id="bluetoothRecordDateValue">--</span></p>
+                    </div>
+                    <div class="bluetooth-actions">
+                        <button id="bluetoothConnectBtn" class="bluetooth-btn primary">标准搜索</button>
+                        <button id="bluetoothCompatConnectBtn" class="bluetooth-btn secondary">兼容搜索</button>
+                        <button id="bluetoothDisconnectBtn" class="bluetooth-btn danger">断开连接</button>
+                        <button id="bluetoothSyncBtn" class="bluetooth-btn success">手动同步</button>
+                    </div>
+                    <div id="bluetoothLog" class="bluetooth-log"></div>
+                </div>
+            </div>
+        </div>
+        
+        <div id="analysis-content" style="display: none;">
+            <!-- 状态卡片 -->
+            <div class="status-card">
+                <div class="card">
+                    <h3>当前心率</h3>
+                    <div class="value" id="heartRateAvg">0</div>
+                    <div class="status" id="heartRateStatus">--</div>
+                </div>
+                <div class="card">
+                    <h3>最大心率</h3>
+                    <div class="value" id="heartRateMax">0</div>
+                </div>
+                <div class="card">
+                    <h3>最小心率</h3>
+                    <div class="value" id="heartRateMin">0</div>
+                </div>
+                <div class="card">
+                    <h3>平均心率</h3>
+                    <div class="value" id="heartRateAvgValue">0</div>
+                </div>
+                <div class="card">
+                    <h3>压力水平</h3>
+                    <div class="value" id="pressureLevel">--</div>
+                    <div class="status" id="pressureStatus">--</div>
+                </div>
+            </div>
+            
+            <!-- 心率趋势图 -->
+            <div class="analysis-section">
+                <h2>心率变化趋势</h2>
+                <div class="chart-container" id="heartRateChart"></div>
+            </div>
+            
+            <!-- 心率分析结果 -->
+            <div class="analysis-section">
+                <h2>心率分析</h2>
+                <div class="correlation-analysis">
+                    <p><strong>分析结果:</strong> <span id="analysisResult">--</span></p>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        // 从localStorage中获取用户ID
+        const userId = localStorage.getItem('user_id') || (function() {
+            const raw = localStorage.getItem('user');
+            if (raw) {
+                try {
+                    const user = JSON.parse(raw);
+                    return user.user_id || user.userId || user.id || '1';
+                } catch (error) {
+                    return '1';
+                }
+            }
+            return '1';
+        })();
+        
+        // 蓝牙相关变量
+        let bluetoothDevice = null;
+        let bluetoothServer = null;
+        let bluetoothHeartRateCharacteristic = null;
+        let bluetoothMeasurementListener = null;
+        let bluetoothCurrentHeartRate = null;
+        let bluetoothLastSyncAt = 0;
+        let bluetoothIsConnecting = false;
+        let bluetoothIsSyncing = false;
+        let bluetoothReconnectAttempts = 0;
+        const BLUETOOTH_MAX_RECONNECT_ATTEMPTS = 5;
+        const BLUETOOTH_RECONNECT_INTERVAL = 5000;
+        
+        const BLUETOOTH_HEART_RATE_SERVICE_UUID = 'heart_rate';
+        const BLUETOOTH_HEART_RATE_MEASUREMENT_UUID = 'heart_rate_measurement';
+        const BLUETOOTH_SYNC_INTERVAL = 5000;
+        
+        // 页面加载时获取分析数据
+        window.onload = function() {
+            restoreBluetoothState();
+            checkBluetoothSecurity();
+            loadAnalysis();
+            initBluetoothModal();
+            initHeartRateChart();
+        };
+        
+        // 生成心率状态反馈
+        function generateHeartRateFeedback(heartRate) {
+            // 正常心率范围
+            const normalMin = 60;
+            const normalMax = 100;
+            
+            if (heartRate >= normalMin && heartRate <= normalMax) {
+                // 心率正常，给出鼓励的话语
+                const positiveMessages = [
+                    '很棒！你的心率状态正常，继续保持良好的生活习惯。',
+                    '很好！你的心率在正常范围内，再接再厉。',
+                    '不错！你的心率状态稳定，继续保持积极的心态。',
+                    '很好！你的心率正常，说明你当前状态良好。',
+                    '很棒！你的心率在健康范围内，继续保持。'
+                ];
+                return positiveMessages[Math.floor(Math.random() * positiveMessages.length)];
+            } else {
+                // 心率不正常，给出心理小游戏和安慰的话语
+                const negativeMessages = [
+                    '别担心，心率暂时有些异常，试试深呼吸放松法：慢慢吸气4秒，屏住呼吸4秒，再慢慢呼气4秒，重复几次。',
+                    '你的心率有些波动，尝试做个简单的心理游戏：闭上眼睛，想象一个让你感到平静的地方，比如海边或森林，停留几分钟。',
+                    '心率有点不稳定，试试这个小游戏：从100开始，每次减7，大声数出来，帮助你集中注意力，缓解压力。',
+                    '别着急，心率暂时异常，试试渐进式肌肉放松：从脚趾开始，紧张肌肉5秒，然后放松，慢慢向上移动到头部。',
+                    '心率有些波动，尝试做个简单的正念练习：专注于你的呼吸，感受空气进出你的身体，持续5分钟。'
+                ];
+                return negativeMessages[Math.floor(Math.random() * negativeMessages.length)];
+            }
+        }
+        
+        // 实时更新心率显示
+        function updateRealTimeHeartRate(heartRate) {
+            // 在UI上显示实时心率
+            const heartRateElement = document.getElementById('heartRateAvg');
+            if (heartRateElement) {
+                heartRateElement.textContent = heartRate;
+            }
+            
+            // 计算并显示最大、最小和平均心率
+            if (heartRateHistory.length > 0) {
+                const maxHeartRate = Math.max(...heartRateHistory);
+                const minHeartRate = Math.min(...heartRateHistory);
+                const avgHeartRate = heartRateHistory.reduce((sum, rate) => sum + rate, 0) / heartRateHistory.length;
+                
+                const maxElement = document.getElementById('heartRateMax');
+                const minElement = document.getElementById('heartRateMin');
+                const avgElement = document.getElementById('heartRateAvgValue');
+                
+                if (maxElement) {
+                    maxElement.textContent = maxHeartRate;
+                }
+                if (minElement) {
+                    minElement.textContent = minHeartRate;
+                }
+                if (avgElement) {
+                    avgElement.textContent = avgHeartRate.toFixed(1);
+                }
+            }
+            
+            // 更新心率状态
+            const statusElement = document.getElementById('heartRateStatus');
+            if (statusElement) {
+                statusElement.className = 'status';
+                if (heartRate < 60) {
+                    statusElement.textContent = '偏低';
+                    statusElement.classList.add('low');
+                } else if (heartRate > 100) {
+                    statusElement.textContent = '偏高';
+                    statusElement.classList.add('high');
+                } else {
+                    statusElement.textContent = '正常';
+                    statusElement.classList.add('normal');
+                }
+            }
+            
+            // 计算并显示压力水平
+            const pressureLevelElement = document.getElementById('pressureLevel');
+            const pressureStatusElement = document.getElementById('pressureStatus');
+            if (pressureLevelElement && pressureStatusElement) {
+                let pressureLevel, pressureStatus, pressureClass;
+                
+                if (heartRate < 60) {
+                    pressureLevel = '低';
+                    pressureStatus = '压力较低';
+                    pressureClass = 'low';
+                } else if (heartRate > 100) {
+                    pressureLevel = '高';
+                    pressureStatus = '压力较高';
+                    pressureClass = 'high';
+                } else if (heartRate > 80) {
+                    pressureLevel = '中高';
+                    pressureStatus = '压力适中';
+                    pressureClass = 'normal';
+                } else if (heartRate > 60) {
+                    pressureLevel = '中';
+                    pressureStatus = '压力正常';
+                    pressureClass = 'normal';
+                } else {
+                    pressureLevel = '--';
+                    pressureStatus = '等待数据';
+                    pressureClass = '';
+                }
+                
+                pressureLevelElement.textContent = pressureLevel;
+                pressureStatusElement.className = 'status';
+                pressureStatusElement.textContent = pressureStatus;
+                pressureStatusElement.classList.add(pressureClass);
+            }
+            
+            // 生成并显示心率分析结果
+            const analysisResultElement = document.getElementById('analysisResult');
+            if (analysisResultElement) {
+                const feedback = generateHeartRateFeedback(heartRate);
+                analysisResultElement.textContent = feedback;
+            }
+        }
+        
+        // 加载分析数据
+        function loadAnalysis() {
+            document.getElementById('loading').style.display = 'block';
+            document.getElementById('error').style.display = 'none';
+            document.getElementById('bluetooth-prompt').style.display = 'none';
+            
+            // 检查蓝牙连接状态
+            const isConnected = isBluetoothConnected();
+            
+            // 总是显示分析界面
+            document.getElementById('analysis-content').style.display = 'block';
+            
+            // 显示等待数据状态
+            if (isConnected && !bluetoothCurrentHeartRate) {
+                displayWaitingState();
+            }
+            
+            fetch(`/report/analysis/heart-rate?userId=${userId}`)
+                .then(response => response.json())
+                .then(data => {
+                    if (data.code === 200) {
+                        const analysis = data.data;
+                        
+                        // 检查是否有心率数据
+                        if (!analysis || !analysis.heartRateAnalysis || analysis.heartRateAnalysis.status !== 'success') {
+                            // 显示等待数据状态
+                            document.getElementById('loading').style.display = 'none';
+                            if (isConnected) {
+                                displayWaitingState();
+                                
+                                // 实时更新UI显示当前心率
+                                if (bluetoothCurrentHeartRate) {
+                                    updateRealTimeHeartRate(bluetoothCurrentHeartRate);
+                                }
+                            } else {
+                                document.getElementById('bluetooth-prompt').style.display = 'block';
+                                document.getElementById('analysis-content').style.display = 'none';
+                            }
+                        } else {
+                            // 显示分析结果
+                            displayAnalysisResults(analysis);
+                            document.getElementById('loading').style.display = 'none';
+                        }
+                    } else {
+                        throw new Error(data.msg);
+                    }
+                })
+                .catch(error => {
+                    console.error('加载分析数据失败:', error);
+                    document.getElementById('loading').style.display = 'none';
+                    if (isConnected) {
+                        displayWaitingState();
+                        
+                        // 实时更新UI显示当前心率
+                        if (bluetoothCurrentHeartRate) {
+                            updateRealTimeHeartRate(bluetoothCurrentHeartRate);
+                        }
+                    } else {
+                        document.getElementById('bluetooth-prompt').style.display = 'block';
+                        document.getElementById('analysis-content').style.display = 'none';
+                    }
+                });
+        }
+        
+        // 存储历史心率数据
+        let heartRateHistory = [];
+        
+        // 添加心率数据到历史记录
+        function addHeartRateToHistory(heartRate) {
+            if (heartRate && heartRate > 0) {
+                heartRateHistory.push(heartRate);
+                // 只保留最近30分钟的数据（假设每分钟1个数据点）
+                if (heartRateHistory.length > 30) {
+                    heartRateHistory.shift();
+                }
+            }
+        }
+        
+        // 显示等待数据状态
+        function displayWaitingState() {
+            // 更新状态卡片
+            document.getElementById('heartRateAvg').textContent = bluetoothCurrentHeartRate || '--';
+            
+            // 计算并显示最大、最小和平均心率
+            if (heartRateHistory.length > 0) {
+                const maxHeartRate = Math.max(...heartRateHistory);
+                const minHeartRate = Math.min(...heartRateHistory);
+                const avgHeartRate = heartRateHistory.reduce((sum, rate) => sum + rate, 0) / heartRateHistory.length;
+                document.getElementById('heartRateMax').textContent = maxHeartRate;
+                document.getElementById('heartRateMin').textContent = minHeartRate;
+                document.getElementById('heartRateAvgValue').textContent = avgHeartRate.toFixed(1);
+            } else {
+                document.getElementById('heartRateMax').textContent = '--';
+                document.getElementById('heartRateMin').textContent = '--';
+                document.getElementById('heartRateAvgValue').textContent = '--';
+            }
+            
+            // 更新心率状态
+            const statusElement = document.getElementById('heartRateStatus');
+            statusElement.className = 'status';
+            if (bluetoothCurrentHeartRate) {
+                if (bluetoothCurrentHeartRate < 60) {
+                    statusElement.textContent = '偏低';
+                    statusElement.classList.add('low');
+                } else if (bluetoothCurrentHeartRate > 100) {
+                    statusElement.textContent = '偏高';
+                    statusElement.classList.add('high');
+                } else {
+                    statusElement.textContent = '正常';
+                    statusElement.classList.add('normal');
+                }
+            } else {
+                statusElement.textContent = '等待数据';
+            }
+            
+            // 更新压力水平
+            const pressureLevelElement = document.getElementById('pressureLevel');
+            const pressureStatusElement = document.getElementById('pressureStatus');
+            if (pressureLevelElement && pressureStatusElement) {
+                if (bluetoothCurrentHeartRate) {
+                    let pressureLevel, pressureStatus, pressureClass;
+                    
+                    if (bluetoothCurrentHeartRate < 60) {
+                        pressureLevel = '低';
+                        pressureStatus = '压力较低';
+                        pressureClass = 'low';
+                    } else if (bluetoothCurrentHeartRate > 100) {
+                        pressureLevel = '高';
+                        pressureStatus = '压力较高';
+                        pressureClass = 'high';
+                    } else if (bluetoothCurrentHeartRate > 80) {
+                        pressureLevel = '中高';
+                        pressureStatus = '压力适中';
+                        pressureClass = 'normal';
+                    } else if (bluetoothCurrentHeartRate > 60) {
+                        pressureLevel = '中';
+                        pressureStatus = '压力正常';
+                        pressureClass = 'normal';
+                    } else {
+                        pressureLevel = '--';
+                        pressureStatus = '等待数据';
+                        pressureClass = '';
+                    }
+                    
+                    pressureLevelElement.textContent = pressureLevel;
+                    pressureStatusElement.className = 'status';
+                    pressureStatusElement.textContent = pressureStatus;
+                    pressureStatusElement.classList.add(pressureClass);
+                } else {
+                    pressureLevelElement.textContent = '--';
+                    pressureStatusElement.className = 'status';
+                    pressureStatusElement.textContent = '等待数据';
+                }
+            }
+            
+            // 更新分析结果
+            const analysisResultElement = document.getElementById('analysisResult');
+            if (analysisResultElement) {
+                if (bluetoothCurrentHeartRate) {
+                    const feedback = generateHeartRateFeedback(bluetoothCurrentHeartRate);
+                    analysisResultElement.textContent = feedback;
+                } else {
+                    analysisResultElement.textContent = '等待数据...';
+                }
+            }
+            
+            // 绘制心率趋势图
+            if (heartRateData.length > 0) {
+                updateHeartRateChart(null);
+            } else {
+                drawEmptyHeartRateChart();
+            }
+        }
+        
+        // 绘制空的心率趋势图
+        function drawEmptyHeartRateChart() {
+            const chartDom = document.getElementById('heartRateChart');
+            const myChart = echarts.init(chartDom);
+            
+            // 空数据
+            const hours = [];
+            const heartRates = [];
+            
+            for (let i = 23; i >= 0; i--) {
+                hours.push(`${i}:00`);
+                heartRates.push(null);
+            }
+            
+            const option = {
+                tooltip: {
+                    trigger: 'axis',
+                    formatter: '{b}: {c} 次/分'
+                },
+                xAxis: {
+                    type: 'category',
+                    data: hours,
+                    axisLabel: {
+                        interval: 2
+                    }
+                },
+                yAxis: {
+                    type: 'value',
+                    min: 50,
+                    max: 100,
+                    axisLabel: {
+                        formatter: '{value} 次/分'
+                    }
+                },
+                series: [{
+                    data: heartRates,
+                    type: 'line',
+                    smooth: true,
+                    lineStyle: {
+                        color: '#4a6fa5',
+                        width: 2
+                    },
+                    areaStyle: {
+                        color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+                            { offset: 0, color: 'rgba(74, 111, 165, 0.3)' },
+                            { offset: 1, color: 'rgba(74, 111, 165, 0.1)' }
+                        ])
+                    },
+                    markLine: {
+                        data: [
+                            {
+                                yAxis: 60,
+                                lineStyle: {
+                                    color: '#52c41a'
+                                },
+                                label: {
+                                    formatter: '正常最低值'
+                                }
+                            },
+                            {
+                                yAxis: 100,
+                                lineStyle: {
+                                    color: '#ff4d4f'
+                                },
+                                label: {
+                                    formatter: '正常最高值'
+                                }
+                            }
+                        ]
+                    }
+                }],
+                title: {
+                    text: '等待心率数据...',
+                    left: 'center',
+                    top: 'center',
+                    textStyle: {
+                        color: '#999',
+                        fontSize: 16
+                    }
+                }
+            };
+            
+            myChart.setOption(option);
+            
+            // 响应式调整
+            window.addEventListener('resize', function() {
+                myChart.resize();
+            });
+        }
+        
+        // 显示分析结果
+        function displayAnalysisResults(analysis) {
+            // 显示心率分析
+            if (analysis.heartRateAnalysis.status === 'success') {
+                const currentHeartRate = bluetoothCurrentHeartRate || analysis.heartRateAnalysis.average;
+                document.getElementById('heartRateAvg').textContent = currentHeartRate.toFixed(1);
+                document.getElementById('heartRateMax').textContent = analysis.heartRateAnalysis.max;
+                document.getElementById('heartRateMin').textContent = analysis.heartRateAnalysis.min;
+                document.getElementById('heartRateAvgValue').textContent = analysis.heartRateAnalysis.average.toFixed(1);
+                
+                const statusElement = document.getElementById('heartRateStatus');
+                statusElement.className = 'status';
+                
+                switch (analysis.heartRateAnalysis.statusLevel) {
+                    case 'normal':
+                        statusElement.textContent = '正常';
+                        statusElement.classList.add('normal');
+                        break;
+                    case 'high':
+                        statusElement.textContent = '偏高';
+                        statusElement.classList.add('high');
+                        break;
+                    case 'low':
+                        statusElement.textContent = '偏低';
+                        statusElement.classList.add('low');
+                        break;
+                }
+                
+                // 更新压力水平
+                const pressureLevelElement = document.getElementById('pressureLevel');
+                const pressureStatusElement = document.getElementById('pressureStatus');
+                if (pressureLevelElement && pressureStatusElement) {
+                    let pressureLevel, pressureStatus, pressureClass;
+                    
+                    if (currentHeartRate < 60) {
+                        pressureLevel = '低';
+                        pressureStatus = '压力较低';
+                        pressureClass = 'low';
+                    } else if (currentHeartRate > 100) {
+                        pressureLevel = '高';
+                        pressureStatus = '压力较高';
+                        pressureClass = 'high';
+                    } else if (currentHeartRate > 80) {
+                        pressureLevel = '中高';
+                        pressureStatus = '压力适中';
+                        pressureClass = 'normal';
+                    } else if (currentHeartRate > 60) {
+                        pressureLevel = '中';
+                        pressureStatus = '压力正常';
+                        pressureClass = 'normal';
+                    } else {
+                        pressureLevel = '--';
+                        pressureStatus = '等待数据';
+                        pressureClass = '';
+                    }
+                    
+                    pressureLevelElement.textContent = pressureLevel;
+                    pressureStatusElement.className = 'status';
+                    pressureStatusElement.textContent = pressureStatus;
+                    pressureStatusElement.classList.add(pressureClass);
+                }
+            }
+            
+            // 绘制心率趋势图
+            drawHeartRateChart(analysis);
+        }
+        
+        // 绘制心率趋势图
+        function drawHeartRateChart(analysis) {
+            const chartDom = document.getElementById('heartRateChart');
+            const myChart = echarts.init(chartDom);
+            
+            // 模拟心率数据（实际应用中应该从后端获取详细数据）
+            const hours = [];
+            const heartRates = [];
+            
+            for (let i = 23; i >= 0; i--) {
+                hours.push(`${i}:00`);
+                // 生成模拟数据，围绕平均心率波动
+                const baseRate = analysis.heartRateAnalysis.average || 75;
+                const random = Math.random() * 20 - 10;
+                heartRates.push(Math.round(baseRate + random));
+            }
+            
+            const option = {
+                tooltip: {
+                    trigger: 'axis',
+                    formatter: '{b}: {c} 次/分'
+                },
+                xAxis: {
+                    type: 'category',
+                    data: hours,
+                    axisLabel: {
+                        interval: 2
+                    }
+                },
+                yAxis: {
+                    type: 'value',
+                    min: 50,
+                    max: 100,
+                    axisLabel: {
+                        formatter: '{value} 次/分'
+                    }
+                },
+                series: [{
+                    data: heartRates,
+                    type: 'line',
+                    smooth: true,
+                    lineStyle: {
+                        color: '#4a6fa5',
+                        width: 2
+                    },
+                    areaStyle: {
+                        color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+                            { offset: 0, color: 'rgba(74, 111, 165, 0.3)' },
+                            { offset: 1, color: 'rgba(74, 111, 165, 0.1)' }
+                        ])
+                    },
+                    markLine: {
+                        data: [
+                            {
+                                yAxis: 60,
+                                lineStyle: {
+                                    color: '#52c41a'
+                                },
+                                label: {
+                                    formatter: '正常最低值'
+                                }
+                            },
+                            {
+                                yAxis: 100,
+                                lineStyle: {
+                                    color: '#ff4d4f'
+                                },
+                                label: {
+                                    formatter: '正常最高值'
+                                }
+                            }
+                        ]
+                    }
+                }]
+            };
+            
+            myChart.setOption(option);
+            
+            // 响应式调整
+            window.addEventListener('resize', function() {
+                myChart.resize();
+            });
+        }
+        
+        // 初始化蓝牙模态框
+        function initBluetoothModal() {
+            // 检查是否存在蓝牙模态框元素
+            if (!document.getElementById('bluetoothModal')) {
+                return;
+            }
+            
+            // 绑定事件监听器
+            document.getElementById('bluetoothBackdrop').addEventListener('click', closeBluetoothModal);
+            document.getElementById('bluetoothCloseBtn').addEventListener('click', closeBluetoothModal);
+            document.getElementById('bluetoothConnectBtn').addEventListener('click', connectBluetoothDevice);
+            document.getElementById('bluetoothCompatConnectBtn').addEventListener('click', connectBluetoothCompatDevice);
+            document.getElementById('bluetoothDisconnectBtn').addEventListener('click', disconnectBluetoothDevice);
+            document.getElementById('bluetoothSyncBtn').addEventListener('click', function() {
+                syncBluetoothHeartRate(true);
+            });
+            
+            // 更新蓝牙UI
+            updateBluetoothUi();
+        }
+        
+        // 显示蓝牙安全提示
+        function showBluetoothSecurityPrompt() {
+            const promptDiv = document.createElement('div');
+            promptDiv.className = 'bluetooth-security-prompt';
+            promptDiv.innerHTML = `
+                <div class="bluetooth-security-content">
+                    <h3>蓝牙连接提示</h3>
+                    <p>为了使用蓝牙功能，您需要通过 HTTPS 访问此页面。</p>
+                    <p>如果您是网站管理员，请配置 SSL 证书启用 HTTPS。</p>
+                    <p>如果您是本地测试，可以使用 localhost 或 127.0.0.1 访问。</p>
+                    <button onclick="this.parentElement.parentElement.remove()">我知道了</button>
+                </div>
+            `;
+            document.body.appendChild(promptDiv);
+        }
+        
+        // 检查并提示蓝牙安全要求
+        function checkBluetoothSecurity() {
+            if (!isSecureContext()) {
+                showBluetoothSecurityPrompt();
+            }
+        }
+        
+        // 打开蓝牙模态框
+        function openBluetoothModal() {
+            document.getElementById('bluetoothModal').style.display = 'flex';
+            updateBluetoothUi();
+        }
+        
+        // 关闭蓝牙模态框
+        function closeBluetoothModal() {
+            document.getElementById('bluetoothModal').style.display = 'none';
+        }
+        
+        // 检查蓝牙是否支持
+        function isBluetoothSupported() {
+            return typeof navigator !== 'undefined' && Boolean(navigator.bluetooth);
+        }
+        
+        // 检查是否在安全上下文
+        function isSecureContext() {
+            // 检查是否为安全上下文（HTTPS）或本地开发环境
+            return window.isSecureContext || 
+                   location.hostname === 'localhost' || 
+                   location.hostname === '127.0.0.1' ||
+                   // 允许云端服务器的域名，需要根据实际部署情况修改
+                   location.hostname.includes('your-domain.com') ||
+                   location.hostname.includes('herokuapp.com') ||
+                   location.hostname.includes('appspot.com');
+        }
+        
+        // 检查蓝牙是否可用
+        function isBluetoothAvailable() {
+            if (!isBluetoothSupported()) {
+                return false;
+            }
+            if (!isSecureContext()) {
+                return false;
+            }
+            // 检查浏览器兼容性
+            if (navigator.userAgent.indexOf('Chrome') === -1 && navigator.userAgent.indexOf('Edge') === -1) {
+                return false;
+            }
+            return true;
+        }
+        
+        // 获取本地日期字符串
+        function getLocalDateString(date) {
+            const currentDate = date instanceof Date ? date : new Date();
+            const year = currentDate.getFullYear();
+            const month = String(currentDate.getMonth() + 1).padStart(2, '0');
+            const day = String(currentDate.getDate()).padStart(2, '0');
+            return year + '-' + month + '-' + day;
+        }
+        
+        // 格式化蓝牙日期时间
+        function formatBluetoothDateTime(value) {
+            const currentDate = value instanceof Date ? value : new Date(value);
+            if (Number.isNaN(currentDate.getTime())) {
+                return '--';
+            }
+            const year = currentDate.getFullYear();
+            const month = String(currentDate.getMonth() + 1).padStart(2, '0');
+            const day = String(currentDate.getDate()).padStart(2, '0');
+            const hours = String(currentDate.getHours()).padStart(2, '0');
+            const minutes = String(currentDate.getMinutes()).padStart(2, '0');
+            const seconds = String(currentDate.getSeconds()).padStart(2, '0');
+            return year + '-' + month + '-' + day + ' ' + hours + ':' + minutes + ':' + seconds;
+        }
+        
+        // 获取蓝牙支持文本
+        function getBluetoothSupportText() {
+            if (typeof navigator === 'undefined' || !navigator.bluetooth) {
+                return '当前浏览器不支持 Web Bluetooth，请使用 Chrome 或 Edge。';
+            }
+            if (!isSecureContext()) {
+                return 'Web Bluetooth 需要安全上下文，请通过 localhost 或 https 打开页面。\n\n提示：如果您使用的是公网访问，请确保网站已配置 HTTPS。';
+            }
+            return '支持标准 BLE 心率设备。连接时，请打开心率广播。若是小米手环，建议先断开手机 App 占用，再尝试兼容搜索。';
+        }
+        
+        // 检查蓝牙是否连接
+        function isBluetoothConnected() {
+            return Boolean(bluetoothDevice && bluetoothDevice.gatt && bluetoothDevice.gatt.connected);
+        }
+        
+        // 持久化存储蓝牙连接状态
+        function saveBluetoothState() {
+            if (bluetoothDevice) {
+                localStorage.setItem('bluetoothDevice', JSON.stringify({
+                    id: bluetoothDevice.id,
+                    name: bluetoothDevice.name
+                }));
+                localStorage.setItem('bluetoothConnected', isBluetoothConnected());
+            }
+        }
+        
+        // 恢复蓝牙连接状态
+        function restoreBluetoothState() {
+            const savedDevice = localStorage.getItem('bluetoothDevice');
+            if (savedDevice) {
+                try {
+                    const deviceInfo = JSON.parse(savedDevice);
+                    // 这里可以尝试重新连接到保存的设备
+                    // 由于Web Bluetooth API的限制，无法自动重新连接，需要用户交互
+                } catch (error) {
+                    console.error('恢复蓝牙状态失败:', error);
+                }
+            }
+        }
+        
+        // 设置蓝牙状态芯片
+        function setBluetoothStatusChip(text, type) {
+            const chip = document.getElementById('bluetoothStatusChip');
+            if (!chip) return;
+            chip.textContent = text;
+            chip.classList.remove('is-success', 'is-warning', 'is-error');
+            if (type) {
+                chip.classList.add('is-' + type);
+            }
+        }
+        
+        // 设置蓝牙日志
+        function setBluetoothLog(message, isError) {
+            const log = document.getElementById('bluetoothLog');
+            if (!log) return;
+            log.textContent = message || '';
+            log.classList.toggle('is-error', Boolean(isError));
+        }
+        
+        // 清除蓝牙特征监听器
+        function clearBluetoothCharacteristicListener() {
+            if (bluetoothHeartRateCharacteristic && bluetoothMeasurementListener) {
+                try {
+                    bluetoothHeartRateCharacteristic.removeEventListener('characteristicvaluechanged', bluetoothMeasurementListener);
+                } catch (error) {
+                    // ignore cleanup failures
+                }
+            }
+            bluetoothHeartRateCharacteristic = null;
+            bluetoothMeasurementListener = null;
+        }
+        
+        // 更新蓝牙UI
+        function updateBluetoothUi() {
+            const supportReady = isBluetoothSupported();
+            const connected = isBluetoothConnected();
+
+            const supportHint = document.getElementById('bluetoothSupportHint');
+            if (supportHint) {
+                supportHint.textContent = getBluetoothSupportText();
+            }
+
+            const deviceName = document.getElementById('bluetoothDeviceName');
+            if (deviceName) {
+                if (bluetoothDevice && bluetoothDevice.name) {
+                    deviceName.textContent = bluetoothDevice.name;
+                } else if (connected) {
+                    deviceName.textContent = '未知设备';
+                } else {
+                    deviceName.textContent = '未连接';
+                }
+            }
+
+            const heartRateValue = document.getElementById('bluetoothHeartRateValue');
+            if (heartRateValue) {
+                heartRateValue.textContent = bluetoothCurrentHeartRate ? bluetoothCurrentHeartRate + ' 次/分' : '等待数据';
+            }
+
+            const lastSyncValue = document.getElementById('bluetoothLastSyncValue');
+            if (lastSyncValue) {
+                lastSyncValue.textContent = bluetoothLastSyncAt ? formatBluetoothDateTime(bluetoothLastSyncAt) : '尚未同步';
+            }
+
+            const recordDateValue = document.getElementById('bluetoothRecordDateValue');
+            if (recordDateValue) {
+                recordDateValue.textContent = getLocalDateString();
+            }
+
+            const connectBtn = document.getElementById('bluetoothConnectBtn');
+            if (connectBtn) {
+                connectBtn.disabled = !supportReady || bluetoothIsConnecting || connected;
+                if (bluetoothIsConnecting) {
+                    connectBtn.textContent = '连接中...';
+                } else if (connected) {
+                    connectBtn.textContent = '已连接';
+                } else if (bluetoothDevice) {
+                    connectBtn.textContent = '重新连接';
+                } else {
+                    connectBtn.textContent = '标准搜索';
+                }
+            }
+
+            const compatConnectBtn = document.getElementById('bluetoothCompatConnectBtn');
+            if (compatConnectBtn) {
+                compatConnectBtn.disabled = !supportReady || bluetoothIsConnecting || connected;
+                if (bluetoothIsConnecting) {
+                    compatConnectBtn.textContent = '连接中...';
+                } else if (connected) {
+                    compatConnectBtn.textContent = '已连接';
+                } else {
+                    compatConnectBtn.textContent = '兼容搜索';
+                }
+            }
+
+            const disconnectBtn = document.getElementById('bluetoothDisconnectBtn');
+            if (disconnectBtn) {
+                disconnectBtn.disabled = !connected || bluetoothIsConnecting;
+            }
+
+            const syncBtn = document.getElementById('bluetoothSyncBtn');
+            if (syncBtn) {
+                syncBtn.disabled = !connected || bluetoothIsConnecting || bluetoothIsSyncing || !bluetoothCurrentHeartRate;
+            }
+
+            if (supportReady) {
+                if (bluetoothIsConnecting) {
+                    setBluetoothStatusChip('连接中', 'warning');
+                } else if (bluetoothIsSyncing) {
+                    setBluetoothStatusChip('同步中', 'warning');
+                } else if (connected) {
+                    setBluetoothStatusChip('已连接', 'success');
+                } else if (bluetoothDevice) {
+                    setBluetoothStatusChip('已断开', 'warning');
+                } else {
+                    setBluetoothStatusChip('未连接');
+                }
+            } else {
+                setBluetoothStatusChip('不支持', 'error');
+            }
+        }
+        
+        // 处理蓝牙断开连接
+        function handleBluetoothDisconnected() {
+            bluetoothIsConnecting = false;
+            bluetoothIsSyncing = false;
+            bluetoothServer = null;
+            clearBluetoothCharacteristicListener();
+            setBluetoothStatusChip('已断开', 'warning');
+            setBluetoothLog('设备连接已断开，正在尝试自动重连...');
+            updateBluetoothUi();
+            saveBluetoothState();
+            
+            // 持续尝试自动重连，直到用户手动断开连接
+            if (bluetoothDevice) {
+                bluetoothReconnectAttempts++;
+                setBluetoothLog(`尝试重连 ${bluetoothReconnectAttempts}...`);
+                setTimeout(attemptReconnect, BLUETOOTH_RECONNECT_INTERVAL);
+            }
+        }
+        
+        // 尝试重新连接蓝牙设备
+        async function attemptReconnect() {
+            if (!bluetoothDevice || bluetoothIsConnecting) {
+                return;
+            }
+            
+            bluetoothIsConnecting = true;
+            setBluetoothStatusChip('重连中', 'warning');
+            setBluetoothLog('正在重新连接蓝牙设备...');
+            updateBluetoothUi();
+            
+            try {
+                // 增加连接超时处理
+                const connectPromise = bluetoothDevice.gatt.connect();
+                const timeoutPromise = new Promise((_, reject) => {
+                    setTimeout(() => reject(new Error('连接超时')), 10000);
+                });
+                
+                bluetoothServer = await Promise.race([connectPromise, timeoutPromise]);
+                console.log('蓝牙服务器重连成功');
+                
+                // 尝试获取所有可用的服务，以便了解设备的能力
+                try {
+                    const services = await bluetoothServer.getPrimaryServices();
+                    console.log('获取到的所有服务:', services);
+                    services.forEach((s, index) => {
+                        console.log(`服务 ${index}:`, s.uuid);
+                    });
+                } catch (error) {
+                    console.log('获取服务列表失败:', error);
+                }
+                
+                let service;
+                try {
+                    // 尝试使用标准的心率服务UUID
+                    service = await bluetoothServer.getPrimaryService('0000180d-0000-1000-8000-00805f9b34fb');
+                    console.log('获取标准心率服务成功:', service);
+                } catch (error) {
+                    console.log('获取标准心率服务失败，尝试使用简写形式:', error);
+                    // 尝试使用简写形式
+                    service = await bluetoothServer.getPrimaryService(BLUETOOTH_HEART_RATE_SERVICE_UUID);
+                    console.log('获取心率服务成功:', service);
+                }
+                
+                // 尝试获取服务的所有特征
+                try {
+                    const characteristics = await service.getCharacteristics();
+                    console.log('获取到的所有特征:', characteristics);
+                    characteristics.forEach((c, index) => {
+                        console.log(`特征 ${index}:`, c.uuid);
+                    });
+                } catch (error) {
+                    console.log('获取特征列表失败:', error);
+                }
+                
+                let characteristic;
+                try {
+                    // 尝试使用标准的心率测量特征UUID
+                    characteristic = await service.getCharacteristic('00002a37-0000-1000-8000-00805f9b34fb');
+                    console.log('获取标准心率测量特征成功:', characteristic);
+                } catch (error) {
+                    console.log('获取标准心率测量特征失败，尝试使用简写形式:', error);
+                    // 尝试使用简写形式
+                    characteristic = await service.getCharacteristic(BLUETOOTH_HEART_RATE_MEASUREMENT_UUID);
+                    console.log('获取心率测量特征成功:', characteristic);
+                }
+                
+                clearBluetoothCharacteristicListener();
+                bluetoothHeartRateCharacteristic = characteristic;
+                bluetoothMeasurementListener = handleBluetoothMeasurement;
+                
+                // 确保事件监听器被正确添加
+                bluetoothHeartRateCharacteristic.addEventListener('characteristicvaluechanged', bluetoothMeasurementListener);
+                console.log('添加特征值变化事件监听器成功');
+                
+                await bluetoothHeartRateCharacteristic.startNotifications();
+                console.log('启动心率数据通知成功');
+                
+                // 连接成功后立即测试读取一次数据
+                try {
+                    const value = await characteristic.readValue();
+                    console.log('测试读取心率数据成功:', value);
+                    const testHeartRate = parseBluetoothHeartRate(value);
+                    console.log('测试读取的心率:', testHeartRate);
+                    if (testHeartRate && testHeartRate > 0) {
+                        handleBluetoothMeasurement({ target: { value: value } });
+                    } else {
+                        setBluetoothLog('测试读取到无效心率数据: ' + (testHeartRate || 'null'));
+                    }
+                } catch (error) {
+                    // 读取失败不影响正常连接
+                    console.log('测试读取心率数据失败:', error);
+                    setBluetoothLog('测试读取心率数据失败，将等待设备主动发送数据。');
+                }
+                
+                bluetoothCurrentHeartRate = null;
+                bluetoothLastSyncAt = 0;
+                bluetoothReconnectAttempts = 0;
+                setBluetoothStatusChip('已连接', 'success');
+                setBluetoothLog('设备已重新连接，等待心率数据。');
+                saveBluetoothState();
+                
+                // 启动定时读取心率数据
+                startHeartRateReadInterval();
+                
+                // 连接成功后自动加载分析数据
+                setTimeout(loadAnalysis, 2000);
+            } catch (error) {
+                console.log('重连失败:', error);
+                bluetoothServer = null;
+                clearBluetoothCharacteristicListener();
+                setBluetoothLog('重连失败，将再次尝试...');
+                // 继续尝试重连，直到用户手动断开连接
+                setTimeout(attemptReconnect, BLUETOOTH_RECONNECT_INTERVAL);
+            } finally {
+                bluetoothIsConnecting = false;
+                updateBluetoothUi();
+            }
+        }
+        
+        // 解析蓝牙心率数据
+        function parseBluetoothHeartRate(dataView) {
+            if (!dataView || dataView.byteLength < 2) {
+                console.log('数据视图无效或长度不足:', dataView);
+                return null;
+            }
+            
+            // 尝试标准解析方法
+            try {
+                const flags = dataView.getUint8(0);
+                const isUint16 = Boolean(flags & 0x01);
+                const heartRate = isUint16 ? dataView.getUint16(1, true) : dataView.getUint8(1);
+                console.log('标准解析方法得到心率:', heartRate);
+                return heartRate;
+            } catch (error) {
+                console.log('标准解析方法失败:', error);
+            }
+            
+            // 尝试小米手环特殊解析方法
+            try {
+                // 小米手环可能使用不同的数据格式
+                if (dataView.byteLength >= 3) {
+                    const heartRate = dataView.getUint8(2);
+                    console.log('小米手环解析方法得到心率:', heartRate);
+                    return heartRate;
+                }
+            } catch (error) {
+                console.log('小米手环解析方法失败:', error);
+            }
+            
+            // 尝试直接读取所有可能的位置
+            try {
+                for (let i = 0; i < dataView.byteLength; i++) {
+                    const value = dataView.getUint8(i);
+                    if (value > 30 && value < 200) { // 心率范围通常在30-200之间
+                        console.log('直接读取位置', i, '得到心率:', value);
+                        return value;
+                    }
+                }
+            } catch (error) {
+                console.log('直接读取方法失败:', error);
+            }
+            
+            console.log('无法解析心率数据:', dataView);
+            return null;
+        }
+        
+        // 性能优化：节流函数
+        function throttle(func, delay) {
+            let timeoutId;
+            return function(...args) {
+                if (!timeoutId) {
+                    timeoutId = setTimeout(() => {
+                        func.apply(this, args);
+                        timeoutId = null;
+                    }, delay);
+                }
+            };
+        }
+        
+        // 优化后的图表更新函数
+        const throttledUpdateHeartRateChart = throttle(updateHeartRateChart, 1000);
+        
+        // 优化后的同步函数
+        const throttledSyncBluetoothHeartRate = throttle(syncBluetoothHeartRate, 5000);
+        
+        // 处理蓝牙测量数据
+        function handleBluetoothMeasurement(event) {
+            console.log('收到蓝牙测量数据事件:', event);
+            const dataView = event && event.target ? event.target.value : null;
+            console.log('数据视图:', dataView);
+            const heartRate = parseBluetoothHeartRate(dataView);
+            console.log('解析出的心率:', heartRate);
+            if (!heartRate || heartRate <= 0) {
+                console.log('接收到无效心率数据: ' + (heartRate || 'null'));
+                setBluetoothLog('接收到无效心率数据: ' + (heartRate || 'null'));
+                return;
+            }
+            console.log('获取到有效心率数据:', heartRate);
+            bluetoothCurrentHeartRate = heartRate;
+            
+            // 添加到历史记录
+            addHeartRateToHistory(heartRate);
+            console.log('添加到历史记录后:', heartRateHistory);
+            
+            // 使用requestAnimationFrame优化UI更新
+            requestAnimationFrame(() => {
+                updateBluetoothUi();
+                setBluetoothLog('已接收到心率 ' + heartRate + ' 次/分。');
+                // 实时更新UI显示当前心率
+                updateRealTimeHeartRate(heartRate);
+            });
+            
+            // 立即更新图表
+            updateHeartRateChart(heartRate);
+            
+            // 立即同步数据
+            syncBluetoothHeartRate(true);
+        }
+        
+        // 定时读取心率数据
+        let heartRateReadInterval = null;
+        
+        // 开始定时读取心率数据
+        function startHeartRateReadInterval() {
+            // 清除之前的定时器
+            if (heartRateReadInterval) {
+                clearInterval(heartRateReadInterval);
+            }
+            
+            console.log('启动定时读取心率数据');
+            
+            // 每3秒读取一次心率数据，避免过于频繁的读取请求
+            heartRateReadInterval = setInterval(async function() {
+                console.log('定时读取心率数据 - 检查连接状态');
+                if (bluetoothHeartRateCharacteristic && bluetoothDevice && bluetoothDevice.gatt && bluetoothDevice.gatt.connected) {
+                    console.log('设备已连接，尝试读取心率数据');
+                    try {
+                        console.log('正在读取心率数据...');
+                        const value = await bluetoothHeartRateCharacteristic.readValue();
+                        console.log('读取到心率数据:', value);
+                        handleBluetoothMeasurement({ target: { value: value } });
+                    } catch (error) {
+                        console.error('定时读取心率数据失败:', error);
+                        // 如果读取失败，尝试重新连接
+                        if (error.message && (error.message.includes('disconnected') || error.message.includes('Connection'))) {
+                            console.log('连接可能已断开，尝试重新连接');
+                            handleBluetoothDisconnected();
+                        }
+                    }
+                } else if (bluetoothDevice && !bluetoothDevice.gatt.connected) {
+                    // 如果设备已断开连接，尝试重新连接
+                    console.log('设备已断开连接，尝试重新连接');
+                    handleBluetoothDisconnected();
+                } else {
+                    console.log('设备未连接或特征未获取');
+                    console.log('bluetoothDevice:', bluetoothDevice);
+                    console.log('bluetoothHeartRateCharacteristic:', bluetoothHeartRateCharacteristic);
+                    console.log('设备连接状态:', bluetoothDevice ? bluetoothDevice.gatt.connected : 'N/A');
+                }
+            }, 3000);
+        }
+        
+        // 停止定时读取心率数据
+        function stopHeartRateReadInterval() {
+            if (heartRateReadInterval) {
+                clearInterval(heartRateReadInterval);
+                heartRateReadInterval = null;
+                console.log('停止定时读取心率数据');
+            }
+        }
+        
+        // 心率趋势图实例
+        let heartRateChart = null;
+        let heartRateData = [];
+        let heartRateLabels = [];
+        
+        // 初始化心率趋势图
+        function initHeartRateChart() {
+            const chartDom = document.getElementById('heartRateChart');
+            if (!chartDom) {
+                console.log('未找到心率图表DOM元素');
+                return;
+            }
+            
+            console.log('初始化心率趋势图');
+            heartRateChart = echarts.init(chartDom);
+            
+            // 初始化数据
+            heartRateData = [];
+            heartRateLabels = [];
+            
+            // 生成最近10分钟的时间标签
+            for (let i = 9; i >= 0; i--) {
+                const now = new Date();
+                now.setMinutes(now.getMinutes() - i);
+                heartRateLabels.push(`${now.getMinutes().toString().padStart(2, '0')}`);
+                heartRateData.push(null);
+            }
+            
+            console.log('初始化数据:', heartRateData, heartRateLabels);
+            updateHeartRateChart(null);
+            
+            // 响应式调整
+            window.addEventListener('resize', function() {
+                if (heartRateChart) {
+                    heartRateChart.resize();
+                }
+            });
+        }
+        
+
+        
+        // AI分析结果
+        let aiAnalysisResult = null;
+        
+        // 触发AI分析
+        function triggerAIAnalysis() {
+            if (heartRateHistory.length < 5) {
+                console.log('心率数据不足，无法进行AI分析');
+                return;
+            }
+            
+            console.log('触发AI分析');
+            console.log('分析数据:', heartRateHistory);
+            
+            // 模拟AI分析API调用
+            // 实际应用中，这里应该调用真实的AI分析API
+            setTimeout(() => {
+                // 模拟AI分析结果
+                aiAnalysisResult = {
+                    trend: '心率整体稳定，略有波动',
+                    anomalies: heartRateHistory.some(rate => rate > 90) ? '发现心率偏高时段' : '未发现异常',
+                    suggestion: '建议保持当前状态，继续监测心率变化',
+                    healthStatus: '健康状态良好'
+                };
+                
+                console.log('AI分析结果:', aiAnalysisResult);
+                
+                // 更新UI显示AI分析结果
+                updateAIAnalysisUI();
+            }, 1000);
+        }
+        
+        // 生成心率状态反馈
+        function generateHeartRateFeedback(heartRate) {
+            // 正常心率范围
+            const normalMin = 60;
+            const normalMax = 100;
+            
+            if (heartRate >= normalMin && heartRate <= normalMax) {
+                // 心率正常，给出鼓励的话语
+                const positiveMessages = [
+                    '很棒！你的心率状态正常，继续保持良好的生活习惯。',
+                    '很好！你的心率在正常范围内，再接再厉。',
+                    '不错！你的心率状态稳定，继续保持积极的心态。',
+                    '很好！你的心率正常，说明你当前状态良好。',
+                    '很棒！你的心率在健康范围内，继续保持。'
+                ];
+                return positiveMessages[Math.floor(Math.random() * positiveMessages.length)];
+            } else {
+                // 心率不正常，给出心理小游戏和安慰的话语
+                const negativeMessages = [
+                    '别担心，心率暂时有些异常，试试深呼吸放松法：慢慢吸气4秒，屏住呼吸4秒，再慢慢呼气4秒，重复几次。',
+                    '你的心率有些波动，尝试做个简单的心理游戏：闭上眼睛，想象一个让你感到平静的地方，比如海边或森林，停留几分钟。',
+                    '心率有点不稳定，试试这个小游戏：从100开始，每次减7，大声数出来，帮助你集中注意力，缓解压力。',
+                    '别着急，心率暂时异常，试试渐进式肌肉放松：从脚趾开始，紧张肌肉5秒，然后放松，慢慢向上移动到头部。',
+                    '心率有些波动，尝试做个简单的正念练习：专注于你的呼吸，感受空气进出你的身体，持续5分钟。'
+                ];
+                return negativeMessages[Math.floor(Math.random() * negativeMessages.length)];
+            }
+        }
+        
+        // 更新AI分析UI
+        function updateAIAnalysisUI() {
+            if (!aiAnalysisResult) {
+                return;
+            }
+            
+            // 获取当前心率
+            const currentHeartRate = bluetoothCurrentHeartRate || (heartRateHistory.length > 0 ? heartRateHistory[heartRateHistory.length - 1] : 75);
+            
+            // 生成心率状态反馈
+            const feedback = generateHeartRateFeedback(currentHeartRate);
+            
+            // 更新关联分析部分为AI分析结果
+            document.getElementById('beforeTestAvg').textContent = 'AI分析';
+            document.getElementById('afterTestAvg').textContent = aiAnalysisResult.healthStatus;
+            document.getElementById('heartRateChange').textContent = aiAnalysisResult.trend;
+            document.getElementById('correlationTrend').textContent = aiAnalysisResult.anomalies;
+            
+            // 更新测试建议为AI建议
+            document.getElementById('testAdvice').textContent = feedback;
+            
+            // 更新建议列表
+            const suggestionsList = document.getElementById('suggestionsList');
+            suggestionsList.innerHTML = '';
+            
+            const aiSuggestion = document.createElement('li');
+            aiSuggestion.textContent = `AI分析: ${aiAnalysisResult.suggestion}`;
+            suggestionsList.appendChild(aiSuggestion);
+            
+            if (aiAnalysisResult.anomalies !== '未发现异常') {
+                const anomalySuggestion = document.createElement('li');
+                anomalySuggestion.textContent = `异常提醒: ${aiAnalysisResult.anomalies}`;
+                suggestionsList.appendChild(anomalySuggestion);
+            }
+            
+            const healthSuggestion = document.createElement('li');
+            healthSuggestion.textContent = `健康状态: ${aiAnalysisResult.healthStatus}`;
+            suggestionsList.appendChild(healthSuggestion);
+            
+            const feedbackSuggestion = document.createElement('li');
+            feedbackSuggestion.textContent = `建议: ${feedback}`;
+            suggestionsList.appendChild(feedbackSuggestion);
+        }
+        
+        // 优化图表更新
+        function updateHeartRateChart(heartRate) {
+            if (!heartRateChart) {
+                console.log('图表未初始化，正在初始化');
+                initHeartRateChart();
+                return;
+            }
+            
+            // 添加新数据
+            if (heartRate) {
+                console.log('添加新心率数据:', heartRate);
+                heartRateData.push(heartRate);
+                const now = new Date();
+                const minuteLabel = `${now.getMinutes().toString().padStart(2, '0')}`;
+                heartRateLabels.push(minuteLabel);
+                console.log('添加新时间标签:', minuteLabel);
+                
+                // 保持数据点数量为10
+                if (heartRateData.length > 10) {
+                    heartRateData.shift();
+                    heartRateLabels.shift();
+                }
+                console.log('更新后的数据:', heartRateData);
+                console.log('更新后的标签:', heartRateLabels);
+                
+                // 当收集到足够的数据时触发AI分析
+                if (heartRateHistory.length >= 5) {
+                    triggerAIAnalysis();
+                }
+            }
+            
+            // 完整的图表选项
+            const option = {
+                tooltip: {
+                    trigger: 'axis',
+                    formatter: '{b}分: {c} 次/分'
+                },
+                xAxis: {
+                    type: 'category',
+                    data: heartRateLabels,
+                    axisLabel: {
+                        interval: 1
+                    }
+                },
+                yAxis: {
+                    type: 'value',
+                    min: 50,
+                    max: 100,
+                    axisLabel: {
+                        formatter: '{value} 次/分'
+                    }
+                },
+                series: [{
+                    data: heartRateData,
+                    type: 'line',
+                    smooth: true,
+                    lineStyle: {
+                        color: '#4a6fa5',
+                        width: 2
+                    },
+                    areaStyle: {
+                        color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+                            { offset: 0, color: 'rgba(74, 111, 165, 0.3)' },
+                            { offset: 1, color: 'rgba(74, 111, 165, 0.1)' }
+                        ])
+                    },
+                    markLine: {
+                        data: [
+                            {
+                                yAxis: 60,
+                                lineStyle: {
+                                    color: '#52c41a'
+                                },
+                                label: {
+                                    formatter: '正常最低值'
+                                }
+                            },
+                            {
+                                yAxis: 100,
+                                lineStyle: {
+                                    color: '#ff4d4f'
+                                },
+                                label: {
+                                    formatter: '正常最高值'
+                                }
+                            }
+                        ]
+                    }
+                }],
+                title: {
+                    text: heartRateData.some(val => val !== null) ? '实时心率趋势' : '等待心率数据...',
+                    left: 'center',
+                    top: 'center',
+                    textStyle: {
+                        color: heartRateData.some(val => val !== null) ? '#333' : '#999',
+                        fontSize: 16
+                    }
+                }
+            };
+            
+            console.log('更新图表选项:', option);
+            
+            // 使用requestAnimationFrame优化图表更新
+            requestAnimationFrame(() => {
+                try {
+                    heartRateChart.setOption(option, true); // 强制重绘图表
+                    console.log('图表更新成功');
+                } catch (error) {
+                    console.error('图表更新失败:', error);
+                }
+            });
+        }
+        
+        // 同步蓝牙心率数据
+        async function syncBluetoothHeartRate(force) {
+            if (!isBluetoothConnected()) {
+                setBluetoothLog('请先连接蓝牙设备后再同步。', true);
+                updateBluetoothUi();
+                return;
+            }
+            if (!bluetoothCurrentHeartRate) {
+                setBluetoothLog('当前没有可同步的心率数据。', true);
+                updateBluetoothUi();
+                return;
+            }
+            const now = Date.now();
+            if (!force && bluetoothLastSyncAt && now - bluetoothLastSyncAt < BLUETOOTH_SYNC_INTERVAL) {
+                return;
+            }
+            const parsedUserId = Number(userId);
+            const payloadUserId = Number.isNaN(parsedUserId) ? userId : parsedUserId;
+            const token = localStorage.getItem('token');
+
+            bluetoothIsSyncing = true;
+            setBluetoothStatusChip('同步中', 'warning');
+            setBluetoothLog('正在把心率写入报告...');
+            updateBluetoothUi();
+
+            try {
+                // 同步心率数据到报告
+                const response = await fetch('/report/add', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        ...(token ? { 'token': token } : {})
+                    },
+                    body: JSON.stringify({
+                        userId: payloadUserId,
+                        heartRate: bluetoothCurrentHeartRate,
+                        sleepHours: null,
+                        steps: null,
+                        recordDate: getLocalDateString()
+                    })
+                });
+                const data = await response.json();
+                if (data.code === 200) {
+                    // 计算心率分析数据
+                    const analysisData = calculateHeartRateAnalysis();
+                    
+                    // 保存分析数据到数据库
+                    await saveHeartRateAnalysis(analysisData, payloadUserId, token);
+                    
+                    bluetoothLastSyncAt = Date.now();
+                    setBluetoothStatusChip('已连接', 'success');
+                    setBluetoothLog('心率已同步到我的报告，分析数据已保存。');
+                    // 立即加载分析数据，不再等待
+                    loadAnalysis();
+                    return;
+                }
+                setBluetoothLog(data.msg || '心率同步失败。', true);
+            } catch (error) {
+                console.error('同步心率数据失败:', error);
+                setBluetoothLog('心率同步失败，请稍后重试。', true);
+            } finally {
+                bluetoothIsSyncing = false;
+                updateBluetoothUi();
+            }
+        }
+        
+        // 计算心率分析数据
+        function calculateHeartRateAnalysis() {
+            if (heartRateHistory.length === 0) {
+                return {
+                    average: bluetoothCurrentHeartRate || 0,
+                    max: bluetoothCurrentHeartRate || 0,
+                    min: bluetoothCurrentHeartRate || 0,
+                    statusLevel: 'normal',
+                    trend: '稳定',
+                    anomalies: '未发现异常'
+                };
+            }
+            
+            const sum = heartRateHistory.reduce((acc, rate) => acc + rate, 0);
+            const average = sum / heartRateHistory.length;
+            const max = Math.max(...heartRateHistory);
+            const min = Math.min(...heartRateHistory);
+            
+            let statusLevel = 'normal';
+            if (average > 100) {
+                statusLevel = 'high';
+            } else if (average < 60) {
+                statusLevel = 'low';
+            }
+            
+            // 计算心率趋势
+            let trend = '稳定';
+            if (heartRateHistory.length >= 3) {
+                const recent = heartRateHistory.slice(-3);
+                const first = recent[0];
+                const last = recent[recent.length - 1];
+                const change = last - first;
+                if (Math.abs(change) > 10) {
+                    trend = change > 0 ? '上升' : '下降';
+                }
+            }
+            
+            // 检测异常
+            const anomalies = heartRateHistory.some(rate => rate > 120 || rate < 50) ? '发现异常心率' : '未发现异常';
+            
+            return {
+                average: average,
+                max: max,
+                min: min,
+                statusLevel: statusLevel,
+                trend: trend,
+                anomalies: anomalies,
+                sampleCount: heartRateHistory.length
+            };
+        }
+        
+        // 保存心率分析数据到数据库
+        async function saveHeartRateAnalysis(analysisData, userId, token) {
+            try {
+                const response = await fetch('/report/save-heart-rate-analysis', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        ...(token ? { 'token': token } : {})
+                    },
+                    body: JSON.stringify({
+                        userId: userId,
+                        heartRateData: {
+                            average: analysisData.average,
+                            max: analysisData.max,
+                            min: analysisData.min,
+                            statusLevel: analysisData.statusLevel,
+                            trend: analysisData.trend,
+                            anomalies: analysisData.anomalies,
+                            sampleCount: analysisData.sampleCount,
+                            recordDate: getLocalDateString(),
+                            timestamp: new Date().toISOString()
+                        }
+                    })
+                });
+                
+                const data = await response.json();
+                if (data.code !== 200) {
+                    console.error('保存心率分析数据失败:', data.msg);
+                }
+            } catch (error) {
+                console.error('保存心率分析数据异常:', error);
+            }
+        }
+        
+        // 连接蓝牙设备
+        async function connectBluetoothDevice() {
+            return connectBluetoothDeviceWithMode('standard');
+        }
+        
+        // 连接兼容蓝牙设备
+        async function connectBluetoothCompatDevice() {
+            return connectBluetoothDeviceWithMode('compat');
+        }
+        
+        // 连接蓝牙设备（带模式）
+        async function connectBluetoothDeviceWithMode(mode) {
+            if (!isBluetoothAvailable()) {
+                setBluetoothStatusChip('不支持', 'error');
+                setBluetoothLog(getBluetoothSupportText(), true);
+                updateBluetoothUi();
+                return;
+            }
+            if (bluetoothIsConnecting) {
+                return;
+            }
+
+            bluetoothIsConnecting = true;
+            setBluetoothStatusChip('连接中', 'warning');
+            setBluetoothLog(mode === 'compat' ? '正在打开兼容设备选择器...' : '正在打开设备选择器...');
+            updateBluetoothUi();
+
+            try {
+                const requestOptions = mode === 'compat' ? {
+                    acceptAllDevices: true,
+                    optionalServices: [BLUETOOTH_HEART_RATE_SERVICE_UUID, 'battery_service', 'device_information', '0000180d-0000-1000-8000-00805f9b34fb'] // 添加标准心率服务UUID
+                } : {
+                    filters: [
+                        { services: [BLUETOOTH_HEART_RATE_SERVICE_UUID] },
+                        { services: ['0000180d-0000-1000-8000-00805f9b34fb'] }, // 添加标准心率服务UUID
+                        { namePrefix: 'Mi' },
+                        { namePrefix: 'Xiaomi' },
+                        { namePrefix: 'Redmi' },
+                        { namePrefix: 'Miband' },
+                        { namePrefix: 'Mi Smart Band' }
+                    ],
+                    optionalServices: [BLUETOOTH_HEART_RATE_SERVICE_UUID, 'battery_service', 'device_information', '0000180d-0000-1000-8000-00805f9b34fb'] // 添加标准心率服务UUID
+                };
+                const device = await navigator.bluetooth.requestDevice(requestOptions);
+                bluetoothDevice = device;
+                if (bluetoothDevice) {
+                    bluetoothDevice.removeEventListener('gattserverdisconnected', handleBluetoothDisconnected);
+                    bluetoothDevice.addEventListener('gattserverdisconnected', handleBluetoothDisconnected);
+                }
+
+                bluetoothServer = await bluetoothDevice.gatt.connect();
+                console.log('蓝牙服务器连接成功');
+                
+                // 尝试获取所有可用的服务，以便了解设备的能力
+                try {
+                    const services = await bluetoothServer.getPrimaryServices();
+                    console.log('获取到的所有服务:', services);
+                    services.forEach((s, index) => {
+                        console.log(`服务 ${index}:`, s.uuid);
+                    });
+                } catch (error) {
+                    console.log('获取服务列表失败:', error);
+                }
+                
+                let service;
+                try {
+                    // 尝试使用标准的心率服务UUID
+                    service = await bluetoothServer.getPrimaryService('0000180d-0000-1000-8000-00805f9b34fb');
+                    console.log('获取标准心率服务成功:', service);
+                } catch (error) {
+                    console.log('获取标准心率服务失败，尝试使用简写形式:', error);
+                    // 尝试使用简写形式
+                    service = await bluetoothServer.getPrimaryService(BLUETOOTH_HEART_RATE_SERVICE_UUID);
+                    console.log('获取心率服务成功:', service);
+                }
+                
+                // 尝试获取服务的所有特征
+                try {
+                    const characteristics = await service.getCharacteristics();
+                    console.log('获取到的所有特征:', characteristics);
+                    characteristics.forEach((c, index) => {
+                        console.log(`特征 ${index}:`, c.uuid);
+                    });
+                } catch (error) {
+                    console.log('获取特征列表失败:', error);
+                }
+                
+                let characteristic;
+                try {
+                    // 尝试使用标准的心率测量特征UUID
+                    characteristic = await service.getCharacteristic('00002a37-0000-1000-8000-00805f9b34fb');
+                    console.log('获取标准心率测量特征成功:', characteristic);
+                } catch (error) {
+                    console.log('获取标准心率测量特征失败，尝试使用简写形式:', error);
+                    // 尝试使用简写形式
+                    characteristic = await service.getCharacteristic(BLUETOOTH_HEART_RATE_MEASUREMENT_UUID);
+                    console.log('获取心率测量特征成功:', characteristic);
+                }
+                
+                clearBluetoothCharacteristicListener();
+                bluetoothHeartRateCharacteristic = characteristic;
+                bluetoothMeasurementListener = handleBluetoothMeasurement;
+                
+                // 确保事件监听器被正确添加
+                bluetoothHeartRateCharacteristic.addEventListener('characteristicvaluechanged', bluetoothMeasurementListener);
+                console.log('添加特征值变化事件监听器成功');
+                
+                await bluetoothHeartRateCharacteristic.startNotifications();
+                console.log('启动心率数据通知成功');
+                
+                // 连接成功后立即测试读取一次数据
+                try {
+                    const value = await characteristic.readValue();
+                    console.log('测试读取心率数据成功:', value);
+                    const testHeartRate = parseBluetoothHeartRate(value);
+                    console.log('测试读取的心率:', testHeartRate);
+                    if (testHeartRate && testHeartRate > 0) {
+                        handleBluetoothMeasurement({ target: { value: value } });
+                    } else {
+                        setBluetoothLog('测试读取到无效心率数据: ' + (testHeartRate || 'null'));
+                    }
+                } catch (error) {
+                    // 读取失败不影响正常连接
+                    console.log('测试读取心率数据失败:', error);
+                    setBluetoothLog('测试读取心率数据失败，将等待设备主动发送数据。');
+                }
+
+                bluetoothCurrentHeartRate = null;
+                bluetoothLastSyncAt = 0;
+                setBluetoothStatusChip('已连接', 'success');
+                setBluetoothLog(mode === 'compat' ? '兼容设备已连接，等待心率数据。' : '设备已连接，等待心率数据。');
+                saveBluetoothState();
+                
+                // 启动定时读取心率数据
+                startHeartRateReadInterval();
+                
+                // 连接成功后自动加载分析数据
+                setTimeout(loadAnalysis, 2000);
+            } catch (error) {
+                bluetoothServer = null;
+                clearBluetoothCharacteristicListener();
+                if (error && error.name === 'NotFoundError') {
+                    setBluetoothLog(mode === 'compat' ? '没有找到可连接的设备，请确认手环已进入可发现状态。' : '没有找到匹配设备，建议改用兼容搜索。');
+                } else if (error && error.name === 'NotAllowedError') {
+                    setBluetoothLog('浏览器阻止了蓝牙请求，请检查权限。', true);
+                } else {
+                    setBluetoothLog(mode === 'compat' ? '兼容搜索仍然失败，请确认手环未被手机 App 占用并且已可发现。' : '蓝牙连接失败，请确认设备已开启并支持心率服务。', true);
+                }
+            } finally {
+                bluetoothIsConnecting = false;
+                updateBluetoothUi();
+            }
+        }
+        
+        // 断开蓝牙设备
+        function disconnectBluetoothDevice() {
+            if (!bluetoothDevice || !bluetoothDevice.gatt) {
+                setBluetoothLog('当前没有可断开的蓝牙设备。');
+                updateBluetoothUi();
+                return;
+            }
+            if (!bluetoothDevice.gatt.connected) {
+                handleBluetoothDisconnected();
+                return;
+            }
+            bluetoothIsConnecting = false;
+            bluetoothIsSyncing = false;
+            setBluetoothStatusChip('断开中', 'warning');
+            setBluetoothLog('正在断开设备连接...');
+            updateBluetoothUi();
+            
+            // 清除蓝牙设备信息，停止自动重连
+            const deviceToDisconnect = bluetoothDevice;
+            bluetoothDevice = null;
+            bluetoothServer = null;
+            clearBluetoothCharacteristicListener();
+            bluetoothReconnectAttempts = 0;
+            
+            // 断开连接
+            deviceToDisconnect.gatt.disconnect();
+            
+            // 停止定时读取心率数据
+            stopHeartRateReadInterval();
+            
+            // 清除存储的蓝牙状态
+            localStorage.removeItem('bluetoothDevice');
+            localStorage.removeItem('bluetoothConnected');
+            
+            setBluetoothStatusChip('未连接');
+            setBluetoothLog('设备已成功断开连接。');
+            updateBluetoothUi();
+        }
+    </script>
+
+    <script src="js/index/index.js"></script>
+
+  <div id="aiChatWidget" class="ai-chat-widget" style="display:none;">
+    <div class="ai-chat-widget-header">
+      <strong>AI 聊天</strong>
+      <div class="ai-chat-widget-actions">
+        <button class="chat-new-btn" id="newChatBtn" type="button">新对话</button>
+        <button id="closeAiChatBtn" class="ai-chat-close-btn" type="button" aria-label="关闭 AI 聊天">×</button>
+      </div>
+    </div>
+
+    <div class="chat-main-wrapper compact">
+      <aside class="chat-sidebar">
+        <div class="chat-sidebar-header">
+          <span>历史总结</span>
+        </div>
+        <ul class="chat-session-list" id="chatSessionList"></ul>
+      </aside>
+
+      <section class="chat-window">
+        <div class="chat-window-header" id="chatTitle">心晴 AI 助手</div>
+        <div class="chat-history" id="chatHistory"></div>
+        <div class="chat-input-bar">
+          <textarea id="chatInput" placeholder="输入你想聊的话题..." rows="1"></textarea>
+          <button id="sendChatBtn" type="button">发送</button>
+        </div>
+      </section>
+    </div>
+  </div>
+
+</body>
+</html>

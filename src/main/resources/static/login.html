@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>心晴小屋 - 登录与注册</title>
+  <link rel="stylesheet" href="css/login.css">
+  <script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
+</head>
+<body class="login-page">
+
+  <div class="login-bg-layer" aria-hidden="true"></div>
+
+  <div class="login-container">
+    <section class="login-card">
+      <h1 class="login-title">用户登录</h1>
+
+      <div class="role-group" aria-label="登录身份选择">
+        <button type="button" class="role-btn active" data-role-btn="user">普通用户</button>
+        <button type="button" class="role-btn" data-role-btn="counselor">校园心理师</button>
+      </div>
+
+      <div class="home-icon">
+        <svg width="34" height="34" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M12 3L2 12H5V20H19V12H22L12 3Z" stroke="#2c5234" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path>
+          <path d="M9 12V17" stroke="#2c5234" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path>
+          <path d="M15 12V17" stroke="#2c5234" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path>
+        </svg>
+      </div>
+
+      <div class="helper-line">
+        新用户？
+        <button type="button" class="register-link" data-switch-to="register">在这注册！</button>
+      </div>
+
+      <form class="auth-form login-form" id="login-form" novalidate>
+        <div id="login-error" class="error-message" style="display: none;"></div>
+
+        <div class="input-group">
+          <input type="text" id="login-account" class="login-input" placeholder="用户名" autocomplete="username" required>
+          <input type="password" id="login-password" class="login-input" placeholder="密码" autocomplete="current-password" required>
+        </div>
+
+        <button type="submit" class="login-btn">GO</button>
+
+        <div class="demo-account">演示账号：admin / 123456</div>
+      </form>
+
+      <form class="auth-form register-form" id="register-form" hidden novalidate>
+        <div id="register-error" class="error-message" style="display: none;"></div>
+        <div class="form-group">
+          <input id="register-nickname" class="login-input" type="text" placeholder="请输入昵称" autocomplete="nickname" required>
+        </div>
+        <div class="form-group">
+          <input id="register-username" class="login-input" type="text" placeholder="请输入用户名" autocomplete="username" required>
+        </div>
+        <div class="form-group">
+          <input id="register-password" class="login-input" type="password" placeholder="请输入密码" autocomplete="new-password" required>
+        </div>
+        <div class="form-group">
+          <input id="register-password2" class="login-input" type="password" placeholder="请再次输入密码" autocomplete="new-password" required>
+        </div>
+
+        <button type="submit" class="login-btn">注册</button>
+
+        <div class="helper-line">
+          已有账号？
+          <button type="button" class="register-link" data-switch-to="login">去登录！</button>
+        </div>
+      </form>
+    </section>
+  </div>
+
+  <script src="js/login.js"></script>
+</body>
+</html>

@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>心晴小屋 - 压力测试</title>
+  <link rel="stylesheet" href="css/index/home-bright.css">
+  <link rel="stylesheet" href="css/index/chat.css">
+  <link rel="stylesheet" href="css/index/test.css">
+  <script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
+</head>
+<body class="module-page test-page">
+  <div id="aiChatBubble" class="ai-chat-bubble pet-dog">
+    <div class="pet-encouragement"></div>
+    <div class="pet-container">
+      <div class="pet-image"></div>
+    </div>
+    <div class="pet-selector">
+      <div class="pet-option cat" data-pet="cat" title="猫咪"></div>
+      <div class="pet-option dog" data-pet="dog" title="狗狗"></div>
+      <div class="pet-option bunny" data-pet="bunny" title="兔子"></div>
+    </div>
+  </div>
+
+  <button id="heartRateBubble" class="heart-rate-bubble" type="button" aria-label="打开心率分析">
+    <span class="heart-rate-bubble-icon">❤</span>
+    <span class="heart-rate-bubble-text">心率分析</span>
+  </button>
+
+  <div id="heartRateWidget" class="heart-rate-widget" style="display:none;">
+    <div class="heart-rate-widget-header">
+      <strong>心率分析</strong>
+      <button id="closeHeartRateWidgetBtn" class="heart-rate-close-btn" type="button" aria-label="关闭心率分析">×</button>
+    </div>
+    <iframe
+      id="heartRateFrame"
+      class="heart-rate-widget-frame"
+      src="heart-rate-analysis.html"
+      title="心率分析"
+      loading="lazy">
+    </iframe>
+  </div>
+
+  <header class="site-header">
+    <a class="site-brand" href="index.html" aria-label="心晴小屋 首页">
+      <span class="site-brand-mark">
+        <img class="logo" src="images/logo.jpg" alt="心晴小屋标志">
+      </span>
+      <span class="site-brand-copy">
+        <strong>心晴小屋</strong>
+        <span>明亮的心灵驿站</span>
+      </span>
+    </a>
+
+    <nav class="site-nav" aria-label="主导航">
+      <a href="index.html">首页</a>
+      <a href="mood.html">日记</a>
+      <a class="active" href="test.html">测试</a>
+      <a href="music.html">音乐</a>
+      <a href="consult.html">心理师</a>
+    </nav>
+
+    <div class="site-actions">
+      <a class="site-avatar" href="user.html" aria-label="个人中心">
+        <img src="images/avatar-default.png" alt="个人中心头像">
+      </a>
+      <a class="site-action ghost" href="user.html">个人状态</a>
+      <button type="button" id="logout" class="site-action primary">退出登录</button>
+    </div>
+  </header>
+
+  <div id="test-content" class="test-widget" role="main" aria-label="压力测试">
+    <div class="test-page">
+      <button type="button" class="test-info-btn" id="testInfoBtn">测试说明</button>
+
+      <div class="test-quiz-shell">
+        <section class="test-quiz-card">
+          <div class="test-progress-row">
+            <div class="test-progress-text" id="testProgressText">第 1 / 18 题</div>
+            <div class="test-progress-track" aria-hidden="true">
+              <div class="test-progress-bar" id="testProgressBar"></div>
+            </div>
+          </div>
+
+          <div class="test-question-card" id="testQuestionCard">
+            <h2 id="testQuestionTitle">正在加载题目...</h2>
+            <p class="test-question-tip">请选择最接近你真实感受的一项</p>
+            <div class="test-options" id="testOptions"></div>
+          </div>
+
+          <div class="test-nav-row">
+            <button type="button" class="test-nav-btn ghost" id="testPrevBtn">上一题</button>
+            <div class="test-nav-hint" id="testNavHint">选择答案后继续下一题</div>
+            <button type="button" class="test-nav-btn primary" id="testNextBtn">下一题</button>
+          </div>
+        </section>
+      </div>
+
+      <section class="test-result-card" id="testResultCard" style="display:none;">
+        <div class="test-result-badge">测评结果</div>
+        <h2 id="testResultLevel"></h2>
+        <p id="testResultAdvice"></p>
+        <div class="test-result-score">
+          <span>总分</span>
+          <strong id="testResultScore">0</strong>
+        </div>
+        <div class="test-result-actions">
+          <button type="button" class="test-nav-btn primary" id="testAiAnalyzeBtn">AI 分析</button>
+          <button type="button" class="test-nav-btn primary" id="testMusicRecommendBtn" disabled>音乐推荐</button>
+          <button type="button" class="test-nav-btn primary" id="testRestartBtn">重新测试</button>
+        </div>
+      </section>
+
+      <div class="test-guide-modal" id="testGuideModal" style="display:none;">
+        <div class="test-guide-backdrop" id="testGuideBackdrop"></div>
+        <div class="test-guide-dialog" role="dialog" aria-modal="true" aria-labelledby="testGuideTitle">
+          <button type="button" class="test-guide-close" id="testGuideClose">×</button>
+          <div class="test-guide-title" id="testGuideTitle">测试说明</div>
+          <p>每题请选择最接近你当前真实感受的选项。完成后会根据总分给出状态判断与建议。</p>
+          <div class="test-guide-list">
+            <div>单题切换，保持专注</div>
+            <div>点击选项后自动进入下一题</div>
+            <div>最后一题会自动提交</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="aiChatWidget" class="ai-chat-widget" style="display:none;">
+    <div class="ai-chat-widget-header">
+      <strong>AI 聊天</strong>
+      <div class="ai-chat-widget-actions">
+        <button class="chat-new-btn" id="newChatBtn" type="button">新对话</button>
+        <button id="closeAiChatBtn" class="ai-chat-close-btn" type="button" aria-label="关闭 AI 聊天">×</button>
+      </div>
+    </div>
+
+    <div class="chat-main-wrapper compact">
+      <aside class="chat-sidebar">
+        <div class="chat-sidebar-header">
+          <span>历史总结</span>
+        </div>
+        <ul class="chat-session-list" id="chatSessionList"></ul>
+      </aside>
+
+      <section class="chat-window">
+        <div class="chat-window-header" id="chatTitle">心晴 AI 助手</div>
+        <div class="chat-history" id="chatHistory"></div>
+        <div class="chat-input-bar">
+          <textarea id="chatInput" placeholder="输入你想聊的话题..." rows="1"></textarea>
+          <button id="sendChatBtn" type="button">发送</button>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <script src="js/index/index.js"></script>
+  <script src="js/index/chat.js"></script>
+  <script src="js/index/test.js"></script>
+</body>
+</html>
